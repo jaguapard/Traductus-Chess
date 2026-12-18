@@ -56,6 +56,20 @@ bool Move::isMotionMove() const
 	}
 }
 
+bool Move::isPromotionMove() const
+{
+	switch (type)
+	{
+	case MoveType::MOVE_AND_PROMOTE_TO_KNIGHT:
+	case MoveType::MOVE_AND_PROMOTE_TO_BISHOP:
+	case MoveType::MOVE_AND_PROMOTE_TO_ROOK:
+	case MoveType::MOVE_AND_PROMOTE_TO_QUEEN:
+		return true;
+	default:
+		return false;
+	}
+}
+
 std::string Move::toUCI() const
 {
 	std::string ret = from.toAlgebraic() + to.toAlgebraic();

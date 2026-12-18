@@ -33,6 +33,7 @@ struct Move
 	std::optional<PieceType> getPromotionTarget() const;
 	bool isCastlingMove() const;
 	bool isMotionMove() const; //returns true if this move moves a piece from one square to another (i.e. not castling and not null moves). If this returns false, from and to squares are garbage values
+	bool isPromotionMove() const;
 
 	std::string toUCI() const;
 	static Move fromUCI(const std::string& uci, const GameState& gs);

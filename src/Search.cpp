@@ -310,7 +310,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			Move move;
 			Order order;
 			float value; //value comparable only within same order type
-
+			
 			bool operator<(const MoveInfo& other) const
 			{
 				if (order != other.order) return order < other.order;
@@ -329,7 +329,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			if (hasTTMove && ttHit->bestMove == it) { info.order = MoveInfo::TT_MOVE; }
 			else if (auto promo = it.getPromotionTarget()) 
 			{ 
-				info.order = MoveInfo::PROMOTIONS; 
+				info.order = MoveInfo::PROMOTIONS;
 				//prioritze promotions to higher value pieces, even better if they're captures, but better piece for us is still better, thus this expression 
 				//i.e. promotion to queen ~ 90 + value of captured piece, to rook ~ 50 + captured piece, where captured piece is ~ traditional point system (1/3/3/5/9)
 				//it doesn't really matter that much, since it's just ordering and actual evaluation is more thorough
@@ -340,7 +340,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				uint64_t dstBit = 1ull << it.to.toIndex();
 				Piece attacker = gs.getPieceAt(it.from);
 				bool enpassant = gs.st.enpassant == dstBit && attacker.type == PieceType::PAWN;
-				bool isCapture = (notEmpty & (1ull << it.to.toIndex())) || enpassant;
+				bool isCapture = it.isMotionMove() && ((notEmpty & (1ull << it.to.toIndex())) || enpassant);
 				if (isCapture)
 				{
 					float exchangeValue;
@@ -364,18 +364,23 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		}
 
 		std::sort(orderedMoves.begin(), orderedMoves.end());
+		uint32_t piecesBefore = std::popcount(gs.st.board.white | gs.st.board.black);
 		for (auto& info : orderedMoves)
 		{
-			bool isCapture = gs.getPieceAt(info.move.to).type != PieceType::EMPTY;
 			gs.makeMove(info.move);
-
 			const float childAlpha = -beta;
 			const float childBeta = -alpha;
 			int nextRemainingDepth = remainingDepth - 1;
-			if (!stopExtending && (isCapture || gs.isTeamToMoveInCheck() || info.move.getPromotionTarget())) nextRemainingDepth = std::max(1, nextRemainingDepth);
+			if (!stopExtending)
+			{
+				//extend on captures, checks and promotions. Can't just compare Order enum since TT move has it's own value for that!
+				//Also, a move can be many types at once, or even capture+promotion+check at the same time.
+				//Currently, we don't distinguish between them, but maybe we'll do in the future, so just recheck here
+				uint32_t piecesAfter = std::popcount(gs.st.board.white | gs.st.board.black);
+				if (piecesBefore > piecesAfter || info.move.isPromotionMove() || gs.isTeamToMoveInCheck()) nextRemainingDepth = std::max(1, nextRemainingDepth);
+			}
 			SearchReturnChild subsearch = findBestMoveInner(currentDepth + 1, nextRemainingDepth, childAlpha, childBeta);
 
-			//in main search (not game-ended), the algorithm immediately returns current player's advantage, so no need to change it
 			float valForMe = subsearch.eval.valueFor(searchTeam);
 			if (valForMe > ret.eval.valueFor(searchTeam))
 			{

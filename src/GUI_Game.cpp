@@ -121,7 +121,8 @@ void GUI_Game::update()
 			engineDelay = std::nullopt;
 			SearchParams params;
 #ifdef NDEBUG
-			params.maxDepth = 7;
+			params.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+			params.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
 #else
 			params.maxDepth = 2;
 #endif

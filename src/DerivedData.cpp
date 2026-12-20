@@ -23,7 +23,7 @@ uint64_t scanRay(uint64_t ind, uint64_t allies, uint64_t enemies, const Board& b
 	//tzcnt and lzcnt basically scan the board in different directions, thus, the order defines first occluder index and what counts as "before first occluder"
 	if constexpr (D == LEFT || D == UP || D == LEFT_UP || D == RIGHT_UP)
 	{
-		firstOccluderInd = 63 - _lzcnt_u64(occludersMask);
+		firstOccluderInd = 63 - std::countl_zero(occludersMask);
 		pathable = ray & ~((1ull << firstOccluderInd) - 1);
 	}
 	else

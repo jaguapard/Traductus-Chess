@@ -111,7 +111,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 		auto ponder = ret.uci.ponder;
 		ret.uci.bestmove = ret.uci.ponder = std::nullopt; //avoid printing these mid-search to not break UCI
 
-		std::cout << UCI_Printer::serializeWithLineDedup(ret.uci) << "\n";
+		std::cout << UCI_Printer::serializeWithLineDedup(ret.uci) << "info string\n";
 		ret.uci.bestmove = mv;
 		ret.uci.ponder = ponder;
 		};

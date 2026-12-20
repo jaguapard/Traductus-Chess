@@ -159,7 +159,7 @@ void GUI_Game::update()
 void GUI_Game::draw()
 {
 	boardDrawCtx.gameState = &gameState;
-	boardDrawCtx.textures = &Globals::pieceTextures;
+	boardDrawCtx.textures = &globals.pieceTextures;
 	boardDrawCtx.greenSquares.clear();
 	boardDrawCtx.yellowSquares.clear();
 	if (this->attackedSquareDisplay)

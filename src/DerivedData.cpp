@@ -10,7 +10,7 @@
 template<Direction D>
 uint64_t scanRay(uint64_t ind, uint64_t allies, uint64_t enemies, const Board& board)
 {
-	uint64_t ray = Globals::directionRaysByOrigin[ind][size_t(D)];
+	uint64_t ray = globals.directionRaysByOrigin[ind][size_t(D)];
 	uint64_t notEmpty = board.white | board.black;
 	uint64_t occludersMask = ray & notEmpty;
 	if (!occludersMask) return ray;
@@ -53,10 +53,10 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 	white.kingIndex = _tzcnt_u64(white.kingBit);
 	black.kingIndex = _tzcnt_u64(black.kingBit);
 
-	white.pawnMoves = Globals::whitePawnMoves.data();
-	black.pawnMoves = Globals::blackPawnMoves.data();
-	white.pawnCaptures = Globals::whitePawnCaptures.data();
-	black.pawnCaptures = Globals::blackPawnCaptures.data();
+	white.pawnMoves = globals.whitePawnMoves.data();
+	black.pawnMoves = globals.blackPawnMoves.data();
+	white.pawnCaptures = globals.whitePawnCaptures.data();
+	black.pawnCaptures = globals.blackPawnCaptures.data();
 
 	white.kings = gs.st.board.kings & gs.st.board.white;
 	white.queens = gs.st.board.queens & gs.st.board.white;
@@ -118,8 +118,8 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		{
 			uint64_t ind = _tzcnt_u64(pieces);
 			uint64_t moves = 0;
-			if constexpr (type == PieceType::KNIGHT) moves = Globals::knightMoves[ind];
-			if constexpr (type == PieceType::KING) moves = Globals::kingMoves[ind];
+			if constexpr (type == PieceType::KNIGHT) moves = globals.knightMoves[ind];
+			if constexpr (type == PieceType::KING) moves = globals.kingMoves[ind];
 			if constexpr (type == PieceType::ROOK || type == PieceType::QUEEN) moves |= getSquaresAttackedByRookAt(ind, ourTeam.allies, gs.st.board);
 			if constexpr (type == PieceType::BISHOP || type == PieceType::QUEEN) moves |= getSquaresAttackedByBishopAt(ind, ourTeam.allies, gs.st.board);
 			if constexpr (type == PieceType::PAWN) moves = ourTeam.pawnCaptures[ind]; //since the further code records it to attacked squares, put only captures here
@@ -229,16 +229,16 @@ bool isSquareAttacked(uint64_t sqInd, bool forWhite, const Board& board)
 	//If a square is attacked by knight/king, then knight/king at this square can also attack the attacker
 	uint64_t enemies = forWhite ? board.black : board.white;
 	uint64_t allies = forWhite ? board.white : board.black;
-	if (board.knights & enemies & Globals::knightMoves[sqInd]) return true;
-	if (board.kings & enemies & Globals::kingMoves[sqInd]) return true;
+	if (board.knights & enemies & globals.knightMoves[sqInd]) return true;
+	if (board.kings & enemies & globals.kingMoves[sqInd]) return true;
 
 	//Same for sliders. If enemy slider is attacked by us, then we are also attacked
 	uint64_t sqBit = 1ull << sqInd;
 	if (getSquaresAttackedByBishopAt(sqInd, allies, board) & enemies & (board.bishops | board.queens)) return true;
 	if (getSquaresAttackedByRookAt(sqInd, allies, board) & enemies & (board.rooks | board.queens)) return true;
 
-	if (forWhite) return Globals::whitePawnCaptures[sqInd] & enemies & board.pawns; //TODO: is this correct?
-	else return Globals::blackPawnCaptures[sqInd] & enemies & board.pawns;
+	if (forWhite) return globals.whitePawnCaptures[sqInd] & enemies & board.pawns; //TODO: is this correct?
+	else return globals.blackPawnCaptures[sqInd] & enemies & board.pawns;
 	return false;
 }
 
@@ -255,18 +255,18 @@ void getAttackedSquares(const Board& board, uint64_t* outWhite, uint64_t* outBla
 	if (outWhite)
 	{
 		*outWhite = 0;
-		for (uint64_t ind : BitRange(board.white & board.pawns)) *outWhite |= Globals::whitePawnCaptures[ind];
-		for (uint64_t ind : BitRange(board.white & board.knights)) *outWhite |= Globals::knightMoves[ind];
-		for (uint64_t ind : BitRange(board.white & board.kings)) *outWhite |= Globals::kingMoves[ind];
+		for (uint64_t ind : BitRange(board.white & board.pawns)) *outWhite |= globals.whitePawnCaptures[ind];
+		for (uint64_t ind : BitRange(board.white & board.knights)) *outWhite |= globals.knightMoves[ind];
+		for (uint64_t ind : BitRange(board.white & board.kings)) *outWhite |= globals.kingMoves[ind];
 		for (uint64_t ind : BitRange(board.white & (board.bishops | board.queens))) *outWhite |= getSquaresAttackedByBishopAt(ind, board.white, board);
 		for (uint64_t ind : BitRange(board.white & (board.rooks | board.queens))) *outWhite |= getSquaresAttackedByRookAt(ind, board.white, board);
 	}
 	if (outBlack)
 	{
 		*outBlack = 0;
-		for (uint64_t ind : BitRange(board.black& board.pawns)) *outBlack |= Globals::blackPawnCaptures[ind];
-		for (uint64_t ind : BitRange(board.black& board.knights)) *outBlack |= Globals::knightMoves[ind];
-		for (uint64_t ind : BitRange(board.black& board.kings)) *outBlack |= Globals::kingMoves[ind];
+		for (uint64_t ind : BitRange(board.black& board.pawns)) *outBlack |= globals.blackPawnCaptures[ind];
+		for (uint64_t ind : BitRange(board.black& board.knights)) *outBlack |= globals.knightMoves[ind];
+		for (uint64_t ind : BitRange(board.black& board.kings)) *outBlack |= globals.kingMoves[ind];
 		for (uint64_t ind : BitRange(board.black& (board.bishops | board.queens))) *outBlack |= getSquaresAttackedByBishopAt(ind, board.black, board);
 		for (uint64_t ind : BitRange(board.black& (board.rooks | board.queens))) *outBlack |= getSquaresAttackedByRookAt(ind, board.black, board);
 	}

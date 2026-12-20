@@ -86,8 +86,8 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 		auto searchEndTime = std::chrono::steady_clock::now();
 
 		UCI_InfoLine uciInfoLine;
-		Globals::transpositionTable.appendStatsToUCI(ret.uci, &uciInfoLine);
-		Globals::transpositionTable.resetStats();
+		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciInfoLine);
+		globals.transpositionTable.resetStats();
 		double searchSeconds = std::chrono::duration<double>(searchEndTime - searchStartTime).count();
 		uciInfoLine.nodes = nodesSearched;
 		uciInfoLine.time = searchSeconds * 1000;
@@ -186,8 +186,8 @@ Evaluation Search::evaluateCurrentPosition()
 	for (uint64_t ind : BitRange(gs.st.board.white& gs.st.board.pawns)) whiteScore += pawnMultWhite[ind];
 	for (uint64_t ind : BitRange(gs.st.board.black& gs.st.board.pawns)) blackScore += pawnMultBlack[ind];
 
-	bool whiteBishopPair = (gs.st.board.white & gs.st.board.bishops & Globals::lightSquares) && (gs.st.board.white & gs.st.board.bishops & Globals::darkSquares);
-	bool blackBishopPair = (gs.st.board.black & gs.st.board.bishops & Globals::lightSquares) && (gs.st.board.black & gs.st.board.bishops & Globals::darkSquares);
+	bool whiteBishopPair = (gs.st.board.white & gs.st.board.bishops & globals.lightSquares) && (gs.st.board.white & gs.st.board.bishops & globals.darkSquares);
+	bool blackBishopPair = (gs.st.board.black & gs.st.board.bishops & globals.lightSquares) && (gs.st.board.black & gs.st.board.bishops & globals.darkSquares);
 	whiteScore += 0.15f * whiteBishopPair;
 	blackScore += 0.15f * blackBishopPair;
 
@@ -237,7 +237,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	if (currSideChecked && !stopExtending) remainingDepth = std::max(1, remainingDepth);
 	if (remainingDepth > 0)
 	{
-		ttHit = Globals::transpositionTable.get(stateHash);
+		ttHit = globals.transpositionTable.get(stateHash);
 		if (ttHit)
 		{
 			const auto& entry = *ttHit;
@@ -296,7 +296,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	else //else if there's depth remaining, search recursively
 	{
 		ret.eval = Evaluation(-INFINITY, searchTeam);
-		if (Globals::nullMovePruningAllowed && !currSideChecked && (gs.st.board.knights | gs.st.board.bishops | gs.st.board.rooks | gs.st.board.queens))
+		if (globals.nullMovePruningAllowed && !currSideChecked && (gs.st.board.knights | gs.st.board.bishops | gs.st.board.rooks | gs.st.board.queens))
 		{
 			int r = 3;
 			//if (remainingDepth > r)
@@ -349,7 +349,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				//prioritze promotions to higher value pieces, even better if they're captures, but better piece for us is still better, thus this expression 
 				//i.e. promotion to queen ~ 90 + value of captured piece, to rook ~ 50 + captured piece, where captured piece is ~ traditional point system (1/3/3/5/9)
 				//it doesn't really matter that much, since it's just ordering and actual evaluation is more thorough
-				info.value = Globals::mvvLvaVictimValue[*promo] + Globals::mvvLvaAttackerValue[victim.type];
+				info.value = globals.mvvLvaVictimValue[*promo] + globals.mvvLvaAttackerValue[victim.type];
 			}
 			else
 			{
@@ -360,10 +360,10 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				if (isCapture)
 				{
 					float exchangeValue;
-					if (enpassant) exchangeValue = Globals::mvvLvaVictimValue[PieceType::PAWN] - Globals::mvvLvaAttackerValue[PieceType::PAWN];
+					if (enpassant) exchangeValue = globals.mvvLvaVictimValue[PieceType::PAWN] - globals.mvvLvaAttackerValue[PieceType::PAWN];
 					else
 					{
-						exchangeValue = Globals::mvvLvaVictimValue[victim.type] - Globals::mvvLvaAttackerValue[attacker.type];
+						exchangeValue = globals.mvvLvaVictimValue[victim.type] - globals.mvvLvaAttackerValue[attacker.type];
 					}
 					info.order = MoveInfo::CAPTURES;
 					info.value = exchangeValue;
@@ -431,7 +431,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		entry.pieceCount = std::popcount(gs.st.board.white | gs.st.board.black);
 		entry.castlingRights = gs.st.castlingRights.toUint();
 		entry.bound = ttBoundType;
-		Globals::transpositionTable.tryInsert(stateHash, searchTeam, entry);
+		globals.transpositionTable.tryInsert(stateHash, searchTeam, entry);
 	}
 	return ret;
 }
@@ -482,7 +482,7 @@ bool Search::probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int c
 	if (rootNode) //root can use probe_root directly
 	{
 		{
-			std::lock_guard lck(Globals::tablebase_mutex);
+			std::lock_guard lck(globals.tablebase_mutex);
 			tb_ret = tb_probe_root(white, black, kings, queens, rooks, bishops, knights, pawns, gs.st.halfmoves, false, enpassantIndex, gs.st.whitesTurn, nullptr);
 		}
 

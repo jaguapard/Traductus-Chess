@@ -61,7 +61,7 @@ void UCI()
 		else if (cmd == "isready") std::cout << "readyok\n";
 		else if (cmd == "ucinewgame")
 		{
-			Globals::transpositionTable.clear();
+			globals.transpositionTable.clear();
 			gameState.reset();
 		}
 		else if (cmd == "position")
@@ -170,12 +170,12 @@ void UCI()
 					{
 						if (hashMiB >= 1)
 						{
-							Globals::transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
+							globals.transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
 							std::cout << "info string Successfully resized hash table to " << hashMiB << " MiB\n";
 						}
 						else
 						{
-							Globals::transpositionTable.resizeToMemoryAllowance(1 * 1048576);
+							globals.transpositionTable.resizeToMemoryAllowance(1 * 1048576);
 							std::cout << "info string Too small hash table input size, instead resizing to " << 1 << " MiB\n";
 						}
 					}
@@ -335,10 +335,12 @@ void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t 
 	}
 }
 #endif
+
+Globals globals;
 int main(int argc, char** argv)
 {
+	globals.init();
 	std::cout << "Traductus Chess engine.\n";
-	Globals::init();
 	Sentinel tablebaseNannyDontRemoveMe;
 	bool tablebaseLoaded = [&]()
 	{
@@ -396,7 +398,7 @@ int main(int argc, char** argv)
 		int w = 1080, h = 1080;
 		SDL_CreateWindowAndRenderer("Traductus the Chess Engine", w, h, 0, &wnd, &rend);
 		SDL_SetRenderVSync(rend, 1);
-		Globals::initGUI(rend);
+		globals.initGUI(rend);
 		SDL_SetRenderDrawBlendMode(rend, SDL_BLENDMODE_BLEND);
 
 		std::optional<GUI_Game> guiGameInProgress = GUI_Game(rend, w, h);

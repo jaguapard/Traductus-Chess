@@ -272,7 +272,7 @@ Board GameState::makeMoveBoardMotionOnly(const Move& move)
 uint32_t GameState::commitMove(const Move& move)
 {
 	auto r = this->makeMove(move);
-	Globals::transpositionTable.commitGameState(*this);
+	globals.transpositionTable.commitGameState(*this);
 	return r;
 }
 
@@ -411,8 +411,8 @@ bool GameState::isInsufficientMaterial()
 	if (totalKnights > 0) return false;
 
 	// From here onwards, only bishops and kings remain.
-	uint64_t lightBishops = st.board.bishops & Globals::lightSquares;
-	uint64_t darkBishops = st.board.bishops & Globals::darkSquares;
+	uint64_t lightBishops = st.board.bishops & globals.lightSquares;
+	uint64_t darkBishops = st.board.bishops & globals.darkSquares;
 
 	// If all bishops occupy the same square color, checkmate is impossible.
 	if (!lightBishops || !darkBishops) return true;

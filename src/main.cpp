@@ -46,6 +46,7 @@ void UCI()
 		<< "id author jaguapard\n\n"
 		<< "option name Hash type spin default 256 min 1 max 33554432\n"
 		<< "option name SyzygyPath type string default <empty>\n"
+		<< "option name Null move pruning type check default true\n"
 		<< "uciok\n";
 	std::cout << id.str() << "\n";
 	while (true)
@@ -155,14 +156,21 @@ void UCI()
 
 				std::string name = line.substr(namePos + 5, valuePos - namePos - 6);
 				std::string value = line.substr(valuePos + 6);
-				if (name.empty()) { std::cout << "setoption: name empty"; return; };
-				if (value.empty()) { std::cout << "setoption: value empty"; return; };
-				if (name == "SyzygyPath")
+				if (name.empty()) { std::cout << "setoption: name empty\n"; return; };
+				if (value.empty()) { std::cout << "setoption: value empty\n"; return; };
+				if (name == "Null Move Pruning")
+				{
+					if (value == "0" || value == "false") globals.nullMovePruningAllowed = false;
+					else if (value == "1" || value == "true") globals.nullMovePruningAllowed = true;
+					else { std::cout << "setoption: cannot parse " << value << " as bool.\n"; return; }
+					std::cout << "info string Null move pruning " << (globals.nullMovePruningAllowed ? "enabled" : "disabled") << "\n";
+				}
+				else if (name == "SyzygyPath")
 				{
 					if (!tb_init(value.c_str()) || TB_LARGEST < 3) std::cout << "info string Failed to load tablebases from path " << value << "\n";
 					else std::cout << "info string Successfully loaded " << TB_LARGEST << "-man tablebases.\n";
 				}
-				if (name == "Hash")
+				else if (name == "Hash")
 				{
 					uint64_t hashMiB = 0;
 					std::stringstream sx(value);

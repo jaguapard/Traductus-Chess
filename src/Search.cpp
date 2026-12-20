@@ -66,8 +66,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 
 	if (!params.maxDepth && !params.softDeadline && !params.hardDeadline && !params.nodeBudget) //safeguard to prevent infinite search
 	{
-		std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 30 sec time budget.\n";
-		auto d = std::chrono::steady_clock::now();
+		std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
 		params.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
 		params.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
 	}

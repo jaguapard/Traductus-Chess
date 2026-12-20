@@ -158,12 +158,7 @@ MoveResult GameState::tryCommitMove(const Move& move)
 
 uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 {
-	assert(std::popcount(st.board.kings) == 2);
-	this->stateStack.push_back(st);
-	this->st.halfmoves++;
-	this->st.whitesTurn = !this->st.whitesTurn;
-	this->st.fullmoves += this->st.whitesTurn;
-
+	movePreamble();
 	using enum MoveType;
 	bool eraseEnpassant = true;
 	if (move.isCastlingMove())
@@ -230,6 +225,13 @@ uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 	this->gameStatus = std::nullopt;
 	
 	//if (rememberPosition) this->seenPositions[st.board]++;
+	return this->stateStack.size() - 1;
+}
+
+uint32_t GameState::makeNullMove()
+{
+	movePreamble();
+	st.enpassant = 0;
 	return this->stateStack.size() - 1;
 }
 
@@ -415,6 +417,15 @@ bool GameState::isInsufficientMaterial()
 	// If all bishops occupy the same square color, checkmate is impossible.
 	if (!lightBishops || !darkBishops) return true;
 	return false;
+}
+
+void GameState::movePreamble()
+{
+	assert(std::popcount(st.board.kings) == 2);
+	this->stateStack.push_back(st);
+	this->st.halfmoves++;
+	this->st.whitesTurn = !this->st.whitesTurn;
+	this->st.fullmoves += this->st.whitesTurn;
 }
 
 GameState GameState::fromFEN(const std::string& s)

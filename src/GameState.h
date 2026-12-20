@@ -47,7 +47,6 @@ class GameState
 public:
 	GameState();
 	uint64_t hash();
-private:
 public:
 	uint32_t getRepetitionCount();
 	uint32_t getRollbackIndex() const; //returns the index that can be used to roll back to current state
@@ -78,6 +77,8 @@ public:
 	//This index is the same as state stack index of the position after the move is applied
 	uint32_t makeMove(const Move& move, bool rememberPosition = true);
 
+	uint32_t makeNullMove();
+
 	//Makes a move on the board without legality checking. Supports only motion and promotion moves.
 	//Does not advance the game state, does not adjust castling rights or en passant squares,
 	//only returns the modified board. This is useful for move legality checking
@@ -96,4 +97,7 @@ public:
 
 	bool isTeamToMoveInCheck();
 	bool isInsufficientMaterial();
+private:
+	//increments counters and pushes a new entry on state stack
+	void movePreamble();
 };

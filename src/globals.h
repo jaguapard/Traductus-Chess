@@ -38,7 +38,7 @@ struct Globals
 	static constexpr uint64_t darkSquares = ~lightSquares;
 
 	static inline TranspositionTable transpositionTable;
-
+	static inline bool nullMovePruningAllowed = true;
 #ifndef NOGUI
 	static void initGUI(SDL_Renderer* rend);
 	static inline std::vector<PieceTexture> pieceTextures;

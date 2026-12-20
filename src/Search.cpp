@@ -292,10 +292,26 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		default: break;
 		}
 	}
-	else if (remainingDepth == 0) ret.eval = evaluateCurrentPosition();
+	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition();
 	else //else if there's depth remaining, search recursively
 	{
 		ret.eval = Evaluation(-INFINITY, searchTeam);
+		if (Globals::nullMovePruningAllowed && !currSideChecked && (gs.st.board.knights | gs.st.board.bishops | gs.st.board.rooks | gs.st.board.queens))
+		{
+			int r = 3;
+			//if (remainingDepth > r)
+			{
+				gs.makeNullMove();
+				SearchReturnChild nullMoveSearch = findBestMoveInner(1, remainingDepth - r, -beta, 1 - beta);
+				gs.rollback();
+				if (nullMoveSearch.eval.valueFor(searchTeam) >= beta)
+				{
+					ret.eval = nullMoveSearch.eval;
+					return ret;
+				}
+			}
+		}
+
 		struct MoveInfo
 		{
 			enum Order

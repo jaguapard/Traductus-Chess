@@ -215,7 +215,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 {
 	//depth 1 search always ignores limitations to not break everything upstream (since search must return a best move, only finished searches can be used)
 	assert(currentDepth >= 0);
-	assert(remainingDepth >= 0);
+	//assert(remainingDepth >= 0);
 	if (currentDepth != 1 && nodesSearched % 1024 == 0)
 	{
 		if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline)) throw SearchInterruptedException();

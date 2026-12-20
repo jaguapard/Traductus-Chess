@@ -374,7 +374,7 @@ void GameState::rollback(int param)
 
 bool GameState::isTeamToMoveInCheck()
 {
-	uint64_t kingInd = _tzcnt_u64(st.board.kings & (st.whitesTurn ? st.board.white : st.board.black));
+	uint64_t kingInd = std::countr_zero(st.board.kings & (st.whitesTurn ? st.board.white : st.board.black));
 	return isSquareAttacked(kingInd, st.whitesTurn, st.board);
 }
 
@@ -470,7 +470,7 @@ std::string GameState::toFEN()
 	codec.castlingRights = st.castlingRights;
 	codec.halfmoves = st.halfmoves;
 	codec.fullmoves = st.fullmoves;
-	if (st.enpassant) codec.enpassant = Square(_tzcnt_u64(st.enpassant));
+	if (st.enpassant) codec.enpassant = Square(std::countr_zero(st.enpassant));
 	
 	using enum TeamedPieceType;
 	for (int i = 0; i < 64; ++i)

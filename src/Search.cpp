@@ -461,7 +461,7 @@ bool Search::probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int c
 
 	unsigned int tb_ret;
 	int enpassantIndex = 0;
-	if (gs.st.enpassant) enpassantIndex = Square(_tzcnt_u64(gs.st.enpassant)).toFathomIndex();
+	if (gs.st.enpassant) enpassantIndex = Square(std::countr_zero(gs.st.enpassant)).toFathomIndex();
 	auto fathom_wdl_to_eval = [&](int wdl)
 		{
 			switch (wdl)

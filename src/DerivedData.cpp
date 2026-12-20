@@ -28,7 +28,7 @@ uint64_t scanRay(uint64_t ind, uint64_t allies, uint64_t enemies, const Board& b
 	}
 	else
 	{
-		firstOccluderInd = _tzcnt_u64(occludersMask);
+		firstOccluderInd = std::countr_zero(occludersMask);
 		uint64_t shiftMsk = 1ull << firstOccluderInd; //since shift by variable 64 is UB, an occluder at 63 (h1) would break naive 1ull<<(firstOccluderInd+1))
 		pathable = ray & ((shiftMsk << 1) - 1);
 	}
@@ -50,8 +50,8 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 
 	white.kingBit = gs.st.board.kings & gs.st.board.white;
 	black.kingBit = gs.st.board.kings & gs.st.board.black;
-	white.kingIndex = _tzcnt_u64(white.kingBit);
-	black.kingIndex = _tzcnt_u64(black.kingBit);
+	white.kingIndex = std::countr_zero(white.kingBit);
+	black.kingIndex = std::countr_zero(black.kingBit);
 
 	white.pawnMoves = globals.whitePawnMoves.data();
 	black.pawnMoves = globals.blackPawnMoves.data();
@@ -85,7 +85,7 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 	auto commit_moves = [&](uint64_t moves, uint64_t pieceInd, bool promotions = false) {
 		while (moves)
 		{
-			uint64_t pathDstInd = _tzcnt_u64(moves);
+			uint64_t pathDstInd = std::countr_zero(moves);
 			if (!promotions) legalMoves.push_back({ Square(pieceInd),Square(pathDstInd), MoveType::MOVE_TO_SQUARE });
 			else
 			{
@@ -116,7 +116,7 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 
 		while (pieces)
 		{
-			uint64_t ind = _tzcnt_u64(pieces);
+			uint64_t ind = std::countr_zero(pieces);
 			uint64_t moves = 0;
 			if constexpr (type == PieceType::KNIGHT) moves = globals.knightMoves[ind];
 			if constexpr (type == PieceType::KING) moves = globals.kingMoves[ind];
@@ -178,7 +178,7 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		for (int i = 0; i < legalMoves.size(); ++i)
 		{
 			Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
-			uint64_t kingIndex = _tzcnt_u64(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
+			uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
 			if (isSquareAttacked(kingIndex, savedWhitesTurn, modBoard))
 			{
 				legalMoves[i--] = legalMoves.back();
@@ -246,7 +246,7 @@ bool isPseudoLegalMoveFullyLegal(Move move, GameState& gs)
 {
 	Board modBoard = gs.makeMoveBoardMotionOnly(move);
 	bool whitesTurn = gs.st.whitesTurn;
-	uint64_t kingIndex = _tzcnt_u64(modBoard.kings & (whitesTurn ? modBoard.white : modBoard.black));
+	uint64_t kingIndex = std::countr_zero(modBoard.kings & (whitesTurn ? modBoard.white : modBoard.black));
 	return !isSquareAttacked(kingIndex, whitesTurn, modBoard);
 }
 

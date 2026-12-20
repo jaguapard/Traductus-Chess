@@ -169,7 +169,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	return ret;
 }
 
-Evaluation Search::evaluateCurrentPosition()
+Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 {
 	float whiteScore =
 		std::popcount(gs.st.board.white & gs.st.board.queens) * 9.f +
@@ -192,7 +192,12 @@ Evaluation Search::evaluateCurrentPosition()
 
 	float score = whiteScore - blackScore;
 	uint64_t squaresAttackedWhite, squaresAttackedBlack;
-	getAttackedSquares(gs.st.board, &squaresAttackedWhite, &squaresAttackedBlack);
+	if (dd)
+	{
+		squaresAttackedBlack = dd->black.attackedSquares;
+		squaresAttackedWhite = dd->white.attackedSquares;
+	}
+	else getAttackedSquares(gs.st.board, &squaresAttackedWhite, &squaresAttackedBlack);
 	
 	uint64_t defendedAlliesWhite = gs.st.board.white & squaresAttackedWhite;
 	uint64_t defendedAlliesBlack = gs.st.board.black & squaresAttackedBlack;
@@ -291,7 +296,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		default: break;
 		}
 	}
-	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition();
+	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition(&dd);
 	else //else if there's depth remaining, search recursively
 	{
 		ret.eval = Evaluation(-INFINITY, searchTeam);
@@ -370,7 +375,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				else
 				{
 					gs.makeMove(it);
-					info.value = evaluateCurrentPosition().valueFor(searchTeam);
+					info.value = evaluateCurrentPosition(nullptr).valueFor(searchTeam);
 					info.order = gs.isTeamToMoveInCheck() ? MoveInfo::CHECKS : MoveInfo::OTHER;
 					gs.rollback();
 				}

@@ -8,7 +8,7 @@ class GameState;
 struct UCI_InfoLine
 {
 	friend class UCI_Printer;
-	std::optional<uint64_t> time, depth, seldepth, multipv, nodes, nps, hashfull, tbhits;
+	std::optional<uint64_t> time, depth, seldepth, multipv, nodes, nps, hashfull, tbhits, qnodes;
 	std::optional<int64_t> cp, mate;
 	std::optional<std::array<uint64_t, 3>> wdl;
 	std::vector<Move> pv;

@@ -121,6 +121,7 @@ std::string UCI_InfoLine::toString() const
     if (cp) ss << "score cp " << *cp << " ";
     if (mate) ss << "score mate " << *mate << " ";
     if (nodes) ss << "nodes " << *nodes << " ";
+    if (qnodes) ss << "qnodes " << *qnodes << " ";
     if (nps) ss << "nps " << *nps << " ";
     if (time) ss << "time " << *time << " ";
 	if (hashfull) ss << "hashfull " << *hashfull << " ";

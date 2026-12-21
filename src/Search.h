@@ -54,7 +54,7 @@ private:
 	GameState& gs;
 	SearchParams params;
 
-	uint64_t nodesSearched, tbHits;
+	uint64_t nodesSearched, qnodes, tbHits;
 	bool firstChildFlagTaken;
 	int seldepth, baseDepth;
 	//UCI_Codec ucified;

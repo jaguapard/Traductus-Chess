@@ -57,10 +57,8 @@ const std::array<float, 64> pawnMultBlack = []()
 
 SearchReturn Search::findBestMove(const SearchParams& inpParams)
 {
-	nodesSearched = 0;
-	tbHits = 0;
+	nodesSearched = qnodes = tbHits = seldepth = 0;
 	firstChildFlagTaken = false;
-	seldepth = 0;
 	this->params = inpParams;
 	UCI_Printer::clear();
 
@@ -100,6 +98,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 			uciInfoLine.depth = depth;
 			uciInfoLine.mate = finishedSearch->eval.getMateTurns(gs.st.whitesTurn);
 			uciInfoLine.seldepth = seldepth;
+			uciInfoLine.qnodes = qnodes;
 			if (!uciInfoLine.mate) uciInfoLine.cp = finishedSearch->eval.valueFor(gs.st.whitesTurn) * 100;
 
 			for (const auto& it : finishedSearch->pv.getMoves()) uciInfoLine.pv.push_back(it);
@@ -281,7 +280,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	TTBound ttBoundType = TTBound::EXACT;
 	//First, see if we're already done before any search
 	if (auto e = evaluateIfTerminal(currentDepth, &dd)) ret.eval = *e;
-	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition(&dd);
+	else if (remainingDepth <= 0) ret.eval = quiescence(currentDepth, 16, alpha, beta);
 	else //else if there's depth remaining, search recursively
 	{
 		ret.eval = Evaluation(-INFINITY, searchTeam);
@@ -382,7 +381,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				//Also, a move can be many types at once, or even capture+promotion+check at the same time.
 				//Currently, we don't distinguish between them, but maybe we'll do in the future, so just recheck here
 				uint32_t piecesAfter = std::popcount(gs.st.board.white | gs.st.board.black);
-				if (piecesBefore > piecesAfter || info.move.isPromotionMove() || gs.isTeamToMoveInCheck()) nextRemainingDepth = std::max(1, nextRemainingDepth);
+				if (gs.isTeamToMoveInCheck()) nextRemainingDepth = std::max(1, nextRemainingDepth);
 			}
 			SearchReturnChild subsearch = findBestMoveInner(currentDepth + 1, nextRemainingDepth, childAlpha, childBeta);
 
@@ -427,6 +426,8 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 
 Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha, float beta)
 {
+	++nodesSearched;
+	++qnodes;
 	Evaluation ret = Evaluation(-INFINITY, gs.st.whitesTurn);
 	DerivedData dd(gs);
 	if (auto e = evaluateIfTerminal(currentDepth, &dd)) return *e;

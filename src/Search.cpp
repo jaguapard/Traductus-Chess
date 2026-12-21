@@ -168,6 +168,57 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	return ret;
 }
 
+PreallocatedArray<Search::MoveInfo, MAX_MOVES> Search::orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam)
+{
+	PreallocatedArray<MoveInfo, MAX_MOVES> orderedMoves;
+	uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
+	bool hasTTMove = ttHit && ttHit->bestMoveValid;
+	for (auto& it : legalMoves)
+	{
+		MoveInfo info;
+		info.move = it;
+		Piece victim = gs.getPieceAt(it.to);
+		if (hasTTMove && ttHit->bestMove == it) { info.order = MoveInfo::TT_MOVE; }
+		else if (auto promo = it.getPromotionTarget())
+		{
+			info.order = MoveInfo::PROMOTIONS;
+			//prioritze promotions to higher value pieces, even better if they're captures, but better piece for us is still better, thus this expression 
+			//i.e. promotion to queen ~ 90 + value of captured piece, to rook ~ 50 + captured piece, where captured piece is ~ traditional point system (1/3/3/5/9)
+			//it doesn't really matter that much, since it's just ordering and actual evaluation is more thorough
+			info.value = globals.mvvLvaVictimValue[*promo] + globals.mvvLvaAttackerValue[victim.type];
+		}
+		else
+		{
+			uint64_t dstBit = 1ull << it.to.toIndex();
+			Piece attacker = gs.getPieceAt(it.from);
+			bool enpassant = gs.st.enpassant == dstBit && attacker.type == PieceType::PAWN;
+			bool isCapture = it.isMotionMove() && ((notEmpty & (1ull << it.to.toIndex())) || enpassant);
+			if (isCapture)
+			{
+				float exchangeValue;
+				if (enpassant) exchangeValue = globals.mvvLvaVictimValue[PieceType::PAWN] - globals.mvvLvaAttackerValue[PieceType::PAWN];
+				else
+				{
+					exchangeValue = globals.mvvLvaVictimValue[victim.type] - globals.mvvLvaAttackerValue[attacker.type];
+				}
+				info.order = MoveInfo::CAPTURES;
+				info.value = exchangeValue;
+			}
+			else
+			{
+				gs.makeMove(it);
+				info.value = evaluateCurrentPosition(nullptr).valueFor(searchTeam);
+				info.order = gs.isTeamToMoveInCheck() ? MoveInfo::CHECKS : MoveInfo::OTHER;
+				gs.rollback();
+			}
+		}
+		orderedMoves.push_back(info);
+	}
+
+	std::sort(orderedMoves.begin(), orderedMoves.end());
+	return orderedMoves;
+}
+
 void Search::checkBudgets()
 {
 	if (nodesSearched % 1024) return;
@@ -302,75 +353,8 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				}
 			}
 		}
-
-		struct MoveInfo
-		{
-			enum Order
-			{
-				TT_MOVE,
-				PROMOTIONS,
-				CHECKS,
-				CAPTURES,
-				OTHER,
-			};
-
-			Move move;
-			Order order;
-			float value; //value comparable only within same order type
-			
-			bool operator<(const MoveInfo& other) const
-			{
-				if (order != other.order) return order < other.order;
-				return value > other.value; //yes, greater, since we want better valued moves sorted first. Yes, we can override the sort pred, but nah
-			}
-		};
 		
-		PreallocatedArray<MoveInfo, MAX_MOVES> orderedMoves;
-		uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
-		bool hasTTMove = ttHit && ttHit->bestMoveValid;
-		for (auto& it : dd.legalMoves)
-		{
-			MoveInfo info;
-			info.move = it;
-			Piece victim = gs.getPieceAt(it.to);
-			if (hasTTMove && ttHit->bestMove == it) { info.order = MoveInfo::TT_MOVE; }
-			else if (auto promo = it.getPromotionTarget()) 
-			{ 
-				info.order = MoveInfo::PROMOTIONS;
-				//prioritze promotions to higher value pieces, even better if they're captures, but better piece for us is still better, thus this expression 
-				//i.e. promotion to queen ~ 90 + value of captured piece, to rook ~ 50 + captured piece, where captured piece is ~ traditional point system (1/3/3/5/9)
-				//it doesn't really matter that much, since it's just ordering and actual evaluation is more thorough
-				info.value = globals.mvvLvaVictimValue[*promo] + globals.mvvLvaAttackerValue[victim.type];
-			}
-			else
-			{
-				uint64_t dstBit = 1ull << it.to.toIndex();
-				Piece attacker = gs.getPieceAt(it.from);
-				bool enpassant = gs.st.enpassant == dstBit && attacker.type == PieceType::PAWN;
-				bool isCapture = it.isMotionMove() && ((notEmpty & (1ull << it.to.toIndex())) || enpassant);
-				if (isCapture)
-				{
-					float exchangeValue;
-					if (enpassant) exchangeValue = globals.mvvLvaVictimValue[PieceType::PAWN] - globals.mvvLvaAttackerValue[PieceType::PAWN];
-					else
-					{
-						exchangeValue = globals.mvvLvaVictimValue[victim.type] - globals.mvvLvaAttackerValue[attacker.type];
-					}
-					info.order = MoveInfo::CAPTURES;
-					info.value = exchangeValue;
-				}
-				else
-				{
-					gs.makeMove(it);
-					info.value = evaluateCurrentPosition(nullptr).valueFor(searchTeam);
-					info.order = gs.isTeamToMoveInCheck() ? MoveInfo::CHECKS : MoveInfo::OTHER;
-					gs.rollback();
-				}
-			}
-			orderedMoves.push_back(info);
-		}
-
-		std::sort(orderedMoves.begin(), orderedMoves.end());
+		auto orderedMoves = orderMoves(dd.legalMoves, ttHit, searchTeam);
 		uint32_t piecesBefore = std::popcount(gs.st.board.white | gs.st.board.black);
 		for (auto& info : orderedMoves)
 		{

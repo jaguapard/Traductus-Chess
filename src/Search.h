@@ -27,6 +27,7 @@ struct SearchReturn
 
 class GameState;
 struct DerivedData;
+struct TranspositionTableEntry;
 
 typedef PreallocatedArray<Move, 64> PV_array;
 class Search
@@ -41,6 +42,30 @@ private:
 		Move bestMove;
 		PV pv;
 	};
+
+	struct MoveInfo
+	{
+		enum Order
+		{
+			TT_MOVE,
+			PROMOTIONS,
+			CHECKS,
+			CAPTURES,
+			OTHER,
+		};
+
+		Move move;
+		Order order;
+		float value; //value comparable only within same order type
+
+		bool operator<(const MoveInfo& other) const
+		{
+			if (order != other.order) return order < other.order;
+			return value > other.value; //yes, greater, since we want better valued moves sorted first. Yes, we can override the sort pred, but nah
+		}
+	};
+
+	PreallocatedArray<MoveInfo, MAX_MOVES> orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam);
 
 	//forcibly interrupts the search if it is over budgets
 	void checkBudgets();

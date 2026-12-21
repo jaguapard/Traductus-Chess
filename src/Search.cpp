@@ -432,17 +432,28 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 			alpha = std::max(alpha, score);
 			ret = standPat;
 		}
-		for (auto& move : dd.legalMoves)
+
+		const MoveList* filteredMoves;
+		MoveList dummy;
+		if (checked) filteredMoves = &dd.legalMoves;
+		else
 		{
-			if (!checked)
+			filteredMoves = &dummy;
+			for (auto& move : dd.legalMoves)
 			{
 				if (!move.isMotionMove()) continue;
 				uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
 				//qsearch captures and promotions if not checked, otherwise, search all legal moves
 				if (!gs.isEnPassantMove(move) && !move.isPromotionMove() && !(notEmpty & (1ull << move.to.toIndex()))) continue;
+				dummy.push_back(move);
 			}
+		}
 
-			gs.makeMove(move);
+		TranspositionTableEntry* ttHit = globals.transpositionTable.get(gs.hash());
+		auto orderedMoves = orderMoves(*filteredMoves, ttHit, searchTeam);
+		for (auto& info : orderedMoves)
+		{
+			gs.makeMove(info.move);
 			const float childAlpha = -beta;
 			const float childBeta = -alpha;
 			Evaluation subsearch = quiescence(currentDepth + 1, remainingDepth - 1, childAlpha, childBeta);

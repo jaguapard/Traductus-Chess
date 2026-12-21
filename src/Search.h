@@ -44,6 +44,9 @@ private:
 
 	Evaluation evaluateCurrentPosition(const DerivedData* dd);
 	SearchReturnChild findBestMoveInner(int currentDepth, int remainingDepth, float alpha, float beta);
+	SearchReturnChild quiescence(int currentDepth, int remainingDepth, float alpha, float beta);
+
+	std::optional<Evaluation> evaluateIfTerminal(int currentDepth, const DerivedData* dd);
 	//Attempts to probe endgame tablebases and populate input argument with the probe result. 
 	//Returns true on successfull probe. If probe fails (no endgame tablebases or position does not fit their requirements), nothing is modified and function returns false
 	//rootNode should only be true for the search's root node

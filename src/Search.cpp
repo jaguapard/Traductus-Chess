@@ -280,22 +280,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	bool addToTT = true;
 	TTBound ttBoundType = TTBound::EXACT;
 	//First, see if we're already done before any search
-	if (*gs.gameStatus != GameStatus::ONGOING)
-	{
-		switch (*gs.gameStatus)
-		{
-		case GameStatus::WHITE_WON_BY_CHECKMATE:
-			ret.eval = Evaluation::fromMatePlies(currentDepth, true); break;
-		case GameStatus::BLACK_WON_BY_CHECKMATE:
-			ret.eval = Evaluation::fromMatePlies(currentDepth, false); break;
-		case GameStatus::DRAW_STALEMATE:
-		case GameStatus::DRAW_THREEFOLD_REPETITION:
-		case GameStatus::DRAW_FIFTY_MOVE_RULE:
-		case GameStatus::DRAW_INSUFFICIENT_MATERIAL:
-			ret.eval = Evaluation(0, true); break;
-		default: break;
-		}
-	}
+	if (auto e = evaluateIfTerminal(currentDepth, &dd)) ret.eval = *e;
 	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition(&dd);
 	else //else if there's depth remaining, search recursively
 	{
@@ -438,6 +423,25 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		globals.transpositionTable.tryInsert(stateHash, searchTeam, entry);
 	}
 	return ret;
+}
+
+std::optional<Evaluation> Search::evaluateIfTerminal(int currentDepth, const DerivedData* dd)
+{
+	gs.updateStatus(dd);
+	switch (gs.gameStatus.value())
+	{
+	case GameStatus::WHITE_WON_BY_CHECKMATE:
+		return Evaluation::fromMatePlies(currentDepth, true);
+	case GameStatus::BLACK_WON_BY_CHECKMATE:
+		return Evaluation::fromMatePlies(currentDepth, false);
+	case GameStatus::DRAW_STALEMATE:
+	case GameStatus::DRAW_THREEFOLD_REPETITION:
+	case GameStatus::DRAW_FIFTY_MOVE_RULE:
+	case GameStatus::DRAW_INSUFFICIENT_MATERIAL:
+		return Evaluation(0, true);
+	default:
+		return std::nullopt;
+	}
 }
 
 bool Search::probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int currDepth)

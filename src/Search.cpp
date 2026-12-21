@@ -439,18 +439,19 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 		if (!checked)
 		{
 			Evaluation standPat = evaluateCurrentPosition(&dd);
-			float score = standPat.valueFor(gs.st.whitesTurn);
+			float score = standPat.valueFor(searchTeam);
 			if (score >= beta) return standPat;
 			alpha = std::max(alpha, score);
+			ret = standPat;
 		}
 		for (auto& move : dd.legalMoves)
 		{
-			//skip non-captures and non-promotions for 
 			if (!checked)
 			{
 				if (!move.isMotionMove()) continue;
-				uint64_t enemies = gs.st.whitesTurn ? gs.st.board.black : gs.st.board.white;
-				if (!gs.isEnPassantMove(move) && !move.isPromotionMove() && !(enemies & (1ull << move.to.toIndex()))) continue;
+				uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
+				//qsearch captures and promotions if not checked, otherwise, search all legal moves
+				if (!gs.isEnPassantMove(move) && !move.isPromotionMove() && !(notEmpty & (1ull << move.to.toIndex()))) continue;
 			}
 
 			gs.makeMove(move);
@@ -465,33 +466,6 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 			alpha = std::max(score, alpha);
 			gs.rollback();
 			if (alpha >= beta) break;
-			/*
-			gs.makeMove(info.move);
-			const float childAlpha = -beta;
-			const float childBeta = -alpha;
-			int nextRemainingDepth = remainingDepth - 1;
-			if (!stopExtending)
-			{
-				//extend on captures, checks and promotions. Can't just compare Order enum since TT move has it's own value for that!
-				//Also, a move can be many types at once, or even capture+promotion+check at the same time.
-				//Currently, we don't distinguish between them, but maybe we'll do in the future, so just recheck here
-				uint32_t piecesAfter = std::popcount(gs.st.board.white | gs.st.board.black);
-				if (piecesBefore > piecesAfter || info.move.isPromotionMove() || gs.isTeamToMoveInCheck()) nextRemainingDepth = std::max(1, nextRemainingDepth);
-			}
-			SearchReturnChild subsearch = findBestMoveInner(currentDepth + 1, nextRemainingDepth, childAlpha, childBeta);
-
-			float valForMe = subsearch.eval.valueFor(searchTeam);
-			if (valForMe > ret.eval.valueFor(searchTeam))
-			{
-				ret.bestMove = info.move;
-				ret.eval = subsearch.eval;
-				ret.pv = PV::concat(info.move, subsearch.pv);
-			}
-			alpha = std::max(valForMe, alpha);
-
-			gs.rollback();
-			if (alpha >= beta) break;
-			*/
 		}
 	}
 	return ret;

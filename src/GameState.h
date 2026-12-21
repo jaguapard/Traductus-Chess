@@ -66,6 +66,8 @@ public:
 	//(i.e. reusing the DD after generating legal moves)
 	void updateStatus(const DerivedData* useDD = nullptr);
 
+	bool isEnPassantMove(const Move move);
+
 	static GameState fromFEN(const std::string& fen);
 	std::string toFEN();
 	static GameState newGame();

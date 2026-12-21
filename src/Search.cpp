@@ -425,6 +425,58 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	return ret;
 }
 
+Search::SearchReturnChild Search::quiescence(int currentDepth, int remainingDepth, float alpha, float beta)
+{
+	SearchReturnChild ret;
+	ret.eval = Evaluation(-INFINITY, gs.st.whitesTurn);
+	DerivedData dd(gs);
+	if (auto e = evaluateIfTerminal(currentDepth, &dd)) ret.eval = *e;
+	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition(&dd);
+	else
+	{
+		bool checked = gs.isTeamToMoveInCheck();
+		for (auto& move : dd.legalMoves)
+		{
+			//skip non-captures and non-promotions for 
+			if (!checked)
+			{
+				if (!move.isMotionMove()) continue;
+				uint64_t enemies = gs.st.whitesTurn ? gs.st.board.black : gs.st.board.white;
+				if (!gs.isEnPassantMove(move) && !move.isPromotionMove() && !(enemies & (1ull << move.to.toIndex()))) continue;
+			}
+
+			/*
+			gs.makeMove(info.move);
+			const float childAlpha = -beta;
+			const float childBeta = -alpha;
+			int nextRemainingDepth = remainingDepth - 1;
+			if (!stopExtending)
+			{
+				//extend on captures, checks and promotions. Can't just compare Order enum since TT move has it's own value for that!
+				//Also, a move can be many types at once, or even capture+promotion+check at the same time.
+				//Currently, we don't distinguish between them, but maybe we'll do in the future, so just recheck here
+				uint32_t piecesAfter = std::popcount(gs.st.board.white | gs.st.board.black);
+				if (piecesBefore > piecesAfter || info.move.isPromotionMove() || gs.isTeamToMoveInCheck()) nextRemainingDepth = std::max(1, nextRemainingDepth);
+			}
+			SearchReturnChild subsearch = findBestMoveInner(currentDepth + 1, nextRemainingDepth, childAlpha, childBeta);
+
+			float valForMe = subsearch.eval.valueFor(searchTeam);
+			if (valForMe > ret.eval.valueFor(searchTeam))
+			{
+				ret.bestMove = info.move;
+				ret.eval = subsearch.eval;
+				ret.pv = PV::concat(info.move, subsearch.pv);
+			}
+			alpha = std::max(valForMe, alpha);
+
+			gs.rollback();
+			if (alpha >= beta) break;
+			*/
+		}
+	}
+	return ret;
+}
+
 std::optional<Evaluation> Search::evaluateIfTerminal(int currentDepth, const DerivedData* dd)
 {
 	gs.updateStatus(dd);

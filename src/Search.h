@@ -44,7 +44,7 @@ private:
 
 	Evaluation evaluateCurrentPosition(const DerivedData* dd);
 	SearchReturnChild findBestMoveInner(int currentDepth, int remainingDepth, float alpha, float beta);
-	SearchReturnChild quiescence(int currentDepth, int remainingDepth, float alpha, float beta);
+	Evaluation quiescence(int currentDepth, int remainingDepth, float alpha, float beta);
 
 	std::optional<Evaluation> evaluateIfTerminal(int currentDepth, const DerivedData* dd);
 	//Attempts to probe endgame tablebases and populate input argument with the probe result. 

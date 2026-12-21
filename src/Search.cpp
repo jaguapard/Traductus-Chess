@@ -425,16 +425,23 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	return ret;
 }
 
-Search::SearchReturnChild Search::quiescence(int currentDepth, int remainingDepth, float alpha, float beta)
+Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha, float beta)
 {
-	SearchReturnChild ret;
-	ret.eval = Evaluation(-INFINITY, gs.st.whitesTurn);
+	Evaluation ret = Evaluation(-INFINITY, gs.st.whitesTurn);
 	DerivedData dd(gs);
-	if (auto e = evaluateIfTerminal(currentDepth, &dd)) ret.eval = *e;
-	else if (remainingDepth <= 0) ret.eval = evaluateCurrentPosition(&dd);
+	if (auto e = evaluateIfTerminal(currentDepth, &dd)) return *e;
+	else if (remainingDepth <= 0) return evaluateCurrentPosition(&dd);
 	else
 	{
+		bool searchTeam = gs.st.whitesTurn;
 		bool checked = gs.isTeamToMoveInCheck();
+		if (!checked)
+		{
+			Evaluation standPat = evaluateCurrentPosition(&dd);
+			float score = standPat.valueFor(gs.st.whitesTurn);
+			if (score >= beta) return standPat;
+			alpha = std::max(alpha, score);
+		}
 		for (auto& move : dd.legalMoves)
 		{
 			//skip non-captures and non-promotions for 
@@ -445,6 +452,18 @@ Search::SearchReturnChild Search::quiescence(int currentDepth, int remainingDept
 				if (!gs.isEnPassantMove(move) && !move.isPromotionMove() && !(enemies & (1ull << move.to.toIndex()))) continue;
 			}
 
+			gs.makeMove(move);
+			const float childAlpha = -beta;
+			const float childBeta = -alpha;
+			Evaluation subsearch = quiescence(currentDepth + 1, remainingDepth - 1, childAlpha, childBeta);
+			float score = subsearch.valueFor(searchTeam);
+			if (score > ret.valueFor(searchTeam))
+			{
+				ret = subsearch;
+			}
+			alpha = std::max(score, alpha);
+			gs.rollback();
+			if (alpha >= beta) break;
 			/*
 			gs.makeMove(info.move);
 			const float childAlpha = -beta;

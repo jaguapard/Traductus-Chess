@@ -168,6 +168,12 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	return ret;
 }
 
+void Search::checkBudgets()
+{
+	if (nodesSearched % 1024) return;
+	if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline)) throw SearchInterruptedException();
+}
+
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 {
 	float whiteScore =
@@ -215,10 +221,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	//depth 1 search always ignores limitations to not break everything upstream (since search must return a best move, only finished searches can be used)
 	assert(currentDepth >= 0);
 	//assert(remainingDepth >= 0);
-	if (currentDepth != 1 && nodesSearched % 1024 == 0)
-	{
-		if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline)) throw SearchInterruptedException();
-	}
+	if (currentDepth != 1) checkBudgets();
 	SearchReturnChild ret;
 	nodesSearched++;
 	seldepth = std::max(seldepth, currentDepth);
@@ -426,6 +429,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 
 Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha, float beta)
 {
+	checkBudgets();
 	++nodesSearched;
 	++qnodes;
 	Evaluation ret = Evaluation(-INFINITY, gs.st.whitesTurn);

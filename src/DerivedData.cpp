@@ -139,12 +139,13 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 					uint64_t captures = moves & ourTeam.enemies & ~gs.st.board.kings;
 					uint64_t scanResult = scanRay<team == Team::WHITE ? WHITE_PAWN_FORWARD : BLACK_PAWN_FORWARD>(ind, ourTeam.allies, ourTeam.enemies, gs.st.board);
 					uint64_t nonCaptures = scanResult & empty & ourTeam.pawnMoves[ind];
+					uint64_t enpassantIndex = std::countr_zero(gs.st.enpassant);
 					uint64_t enpassant = gs.st.enpassant & ourTeam.pawnCaptures[ind];
 
 					bool promo = (teamedType == WHITE_PAWN && ind >= 8 && ind < 16) || (teamedType == BLACK_PAWN && ind >= 48 && ind < 56);
 					commit_moves(captures, ind, promo);
 					commit_moves(nonCaptures, ind, promo);
-					commit_moves(enpassant, ind);
+					if (enpassant) legalMoves.push_back(Move(ind, enpassantIndex, EN_PASSANT_CAPTURE));
 				}
 				else commit_moves(moves & ~ourTeam.allies & ~gs.st.board.kings, ind);
 			}
@@ -195,7 +196,7 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 			}
 			else if (checkerCount == 0) //no checkers - pieces not attacked by enemies can move freely (post-occlusion check)
 			{
-				if (!gs.isEnPassantMove(legalMoves[i]))
+				if (legalMoves[i].type != MoveType::EN_PASSANT_CAPTURE)
 				{
 					uint64_t bit = 1ull << legalMoves[i].from.toIndex();
 					if (bit & safeSquares) continue; //bypassed legality guarantee system = forced legal

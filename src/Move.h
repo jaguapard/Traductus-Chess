@@ -9,6 +9,7 @@ class GameState;
 enum class MoveType
 {
 	MOVE_TO_SQUARE, //simple move to square and capture an enemy piece located there
+	EN_PASSANT_CAPTURE, //en passant capture move
 	WHITE_KINGSIDE_CASTLE,
 	BLACK_KINGSIDE_CASTLE,
 	WHITE_QUEENSIDE_CASTLE,
@@ -36,7 +37,7 @@ struct Move
 	bool isPromotionMove() const;
 
 	std::string toUCI() const;
-	static Move fromUCI(const std::string& uci, const GameState& gs);
+	static Move fromUCI(const std::string& uci, GameState& gs);
 
 	Square getFrom() const;
 	Move& setFrom(Square s);

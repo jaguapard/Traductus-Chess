@@ -46,6 +46,7 @@ bool Move::isMotionMove() const
 	switch (type)
 	{
 	case MoveType::MOVE_TO_SQUARE:
+	case MoveType::EN_PASSANT_CAPTURE:
 	case MoveType::MOVE_AND_PROMOTE_TO_KNIGHT:
 	case MoveType::MOVE_AND_PROMOTE_TO_BISHOP:
 	case MoveType::MOVE_AND_PROMOTE_TO_ROOK:
@@ -88,7 +89,7 @@ std::string Move::toUCI() const
 	return ret;
 }
 
-Move Move::fromUCI(const std::string& moveStr, const GameState& gs)
+Move Move::fromUCI(const std::string& moveStr, GameState& gs)
 {
 	assert(moveStr.length() == 4 || moveStr.length() == 5);
 	std::string src = moveStr.substr(0, 2);
@@ -96,6 +97,7 @@ Move Move::fromUCI(const std::string& moveStr, const GameState& gs)
 
 	Square srcSq(src), dstSq(dst);
 	bool isCastling = gs.getPieceAt(src).type == PieceType::KING && std::abs(dstSq.x - srcSq.x) == 2;
+	bool isEnpassant = gs.getPieceAt(srcSq).type == PieceType::PAWN && std::countr_zero(gs.st.enpassant) == (1ull << dstSq.toIndex());
 	Move move(srcSq, dstSq, MoveType::MOVE_TO_SQUARE);
 	if (moveStr.length() > 4)
 	{
@@ -112,6 +114,7 @@ Move Move::fromUCI(const std::string& moveStr, const GameState& gs)
 		else if (moveStr == "e8c8") move.type = MoveType::BLACK_QUEENSIDE_CASTLE;
 		else throw TraductusException("UCI wrong castling: " + moveStr);
 	}
+	else if (isEnpassant) move.type = MoveType::EN_PASSANT_CAPTURE;
 
 	return move;
 }
@@ -153,9 +156,9 @@ Move& Move::setType(MoveType m)
 
 bool Move::operator==(const Move& other) const
 {
-	bool equal = type == other.type;
-	if (isCastlingMove()) return equal; //ignore from and to squares there
-	return equal && from == other.from && to == other.to;
+	bool sameType = type == other.type;
+	if (!isMotionMove()) return sameType; //for non-motion moves, from and to squares are garbage values
+	return sameType && from == other.from && to == other.to;
 }
 
 bool Move::operator<(const Move& other) const

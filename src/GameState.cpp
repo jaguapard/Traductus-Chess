@@ -167,6 +167,8 @@ uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 	movePreamble();
 	using enum MoveType;
 	bool eraseEnpassant = true;
+	assert(!(move.type == EN_PASSANT_CAPTURE && st.enpassant != (1ull << move.to.toIndex()))); //assert correctness of en passant moves, they must move to the en passant square, even though that data is redundant!
+	assert(!(st.enpassant == (1ull << move.to.toIndex()) && getPieceAt(move.from).type == PieceType::PAWN && move.type != EN_PASSANT_CAPTURE)); //assert that pawn moves to en passant square are en passant type
 	if (move.isCastlingMove())
 	{
 		CastlingSquares cs(move.type);
@@ -205,7 +207,7 @@ uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 					st.enpassant = 1ull << Square(move.from.x, move.from.y + forwardForMovingPawn).toIndex();
 					eraseEnpassant = false;
 				}
-				else if (st.enpassant && dstBit == st.enpassant)
+				else if (dstBit == st.enpassant)
 				{
 					Square enpassantCapturedSq = Square(move.to.x, move.to.y - forwardForMovingPawn);
 					st.board.removePiece(enpassantCapturedSq.toIndex());
@@ -243,7 +245,10 @@ uint32_t GameState::makeNullMove()
 
 Board GameState::makeMoveBoardMotionOnly(const Move& move)
 {
+	using enum MoveType;
 	assert(move.isMotionMove());
+	assert(!(move.type == EN_PASSANT_CAPTURE && st.enpassant != (1ull << move.to.toIndex()))); //assert correctness of en passant moves, they must move to the en passant square, even though that data is redundant!
+	assert(!(st.enpassant == (1ull << move.to.toIndex()) && getPieceAt(move.from).type == PieceType::PAWN && move.type != EN_PASSANT_CAPTURE)); //assert that pawn moves to en passant square are en passant type
 	Board b = st.board;
 	auto promotionTarget = move.getPromotionTarget();
 	uint64_t srcBit = 1ull << move.from.toIndex();
@@ -332,7 +337,7 @@ std::string GameState::moveToAlgebraicNotation(Move move)
 
 disambiguated:
 	Piece dstPiece = getPieceAt(move.to);
-	bool capture = dstPiece.type != EMPTY;
+	bool capture = dstPiece.type != EMPTY || move.type == MoveType::EN_PASSANT_CAPTURE;
 	if (capture)
 	{
 		if (movingPiece.type == PAWN) s.push_back(move.from.toAlgebraic()[0]); //file of the capturing pawn

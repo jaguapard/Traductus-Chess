@@ -78,6 +78,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	std::vector<double> timeHistory;
 	std::vector<uint64_t> nodeHistory;
 
+	DerivedData dd(gs);
 	//int infoLinesPrinted = 0;
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
@@ -141,7 +142,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 			{
 			}
 
-			push_to_uci(finishedSearch, i);
+			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it 
 			if (params.softDeadline && timeHistory.size() >= 2)
 			{
 				double timeDeltaSec = timeHistory.back() - timeHistory[timeHistory.size() - 2];

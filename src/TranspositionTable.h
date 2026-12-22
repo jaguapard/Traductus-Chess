@@ -26,7 +26,8 @@ struct TranspositionTableEntry
 	bool isEmpty() const;
 	void clear(); //mark this entry as empty
 private:
-	uint32_t hashUpperHalf;
+	uint16_t hash16_32; //The idea was to reduce memory footprint by only storing upper half of hash. It's not that bad, since lower part is still used for bucket index. However, that caused occasional collisions with engine failing due to illegal moves roughly once in 150-200 lightning games. On deeper games with more TT probes and inserts, that can be much more. Thus, for now, extra 16 bits are also saved. It's redundant, since one byte is enough for full 64-bit key recovery for 16777216 (2^24) buckets, but padding eliminates the advantage. May increase hash size in the future to >64 bits and follow similar partial preservation method. If properly aligned, this should still result in 16 byte entries. 
+	uint32_t hash32_64;
 };
 
 class GameState;

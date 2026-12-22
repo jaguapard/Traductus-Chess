@@ -138,7 +138,8 @@ void GameState::updateStatus(const DerivedData* useDD)
 
 bool GameState::isEnPassantMove(const Move move)
 {
-	return move.isMotionMove() && st.enpassant == (1ull << move.to.toIndex()) && getPieceAt(move.from).type == PieceType::PAWN;
+	//Pawns can only move, so motion check is not needed
+	return (st.board.pawns & (1ull << move.from.toIndex())) && st.enpassant == (1ull << move.to.toIndex());
 }
 
 void GameState::reset()

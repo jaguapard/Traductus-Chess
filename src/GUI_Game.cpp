@@ -69,11 +69,14 @@ void GUI_Game::onClick(SDL_Event event)
 			Piece targetPiece = gameState.getPieceAt(m.to);
 			bool onLastRank = m.to.y == (gameState.st.whitesTurn ? 0 : 7);
 			bool isPawn = movingPiece.type == PieceType::PAWN;
-			if (isPawn && onLastRank) {
-				m.type = MoveType::MOVE_AND_PROMOTE_TO_QUEEN;
+			std::vector<Move> moveCandidates = { m };
+			if (isPawn)
+			{
+				if (onLastRank) m.type = MoveType::MOVE_AND_PROMOTE_TO_QUEEN;
+				else m.type = MoveType::EN_PASSANT_CAPTURE;
+				moveCandidates.push_back(m);
 			}
 
-			std::vector<Move> moveCandidates = { m };
 			MoveResult result;
 			result.applied = false;
 			if (triesToCastle)

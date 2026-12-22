@@ -12,6 +12,8 @@ enum class Direction
 	RIGHT,
 	UP,
 	DOWN,
+	WHITE_PAWN_FORWARD,
+	BLACK_PAWN_FORWARD,
 };
 
 enum class MoveCheckStatus

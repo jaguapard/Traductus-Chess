@@ -10,18 +10,23 @@
 template<Direction D>
 uint64_t scanRay(uint64_t ind, uint64_t allies, uint64_t enemies, const Board& board)
 {
-	uint64_t ray = globals.directionRaysByOrigin[ind][size_t(D)];
+	using enum Direction;
+	uint64_t ray;
+	if constexpr (D == WHITE_PAWN_FORWARD) ray = globals.whitePawnMoves[ind];
+	else if constexpr (D == BLACK_PAWN_FORWARD) ray = globals.blackPawnMoves[ind];
+	else ray = globals.directionRaysByOrigin[ind][size_t(D)];
+
 	uint64_t notEmpty = board.white | board.black;
 	uint64_t occludersMask = ray & notEmpty;
 	if (!occludersMask) return ray;
 
 	//TODO: lzcnt/tzcnt return 64 for all zeroes, and shifting by that is UB (in fact, it breaks on my system by rejecting paths that are correct). 
 	//Thus, branches for now. Think about ways of removing branches
-	using enum Direction;
+
 	uint64_t firstOccluderInd; //index of first occluder on the path, does not differentiate teams
 	uint64_t pathable; //mask indicating pathable squares (1 for steps before first occluder, 0 after)
 	//tzcnt and lzcnt basically scan the board in different directions, thus, the order defines first occluder index and what counts as "before first occluder"
-	if constexpr (D == LEFT || D == UP || D == LEFT_UP || D == RIGHT_UP)
+	if constexpr (D == LEFT || D == UP || D == LEFT_UP || D == RIGHT_UP || D == WHITE_PAWN_FORWARD)
 	{
 		firstOccluderInd = 63 - std::countl_zero(occludersMask);
 		pathable = ray & ~((1ull << firstOccluderInd) - 1);
@@ -132,7 +137,7 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				if constexpr (type == PieceType::PAWN)
 				{
 					uint64_t captures = moves & ourTeam.enemies & ~gs.st.board.kings;
-					uint64_t scanResult = scanRay<team == Team::WHITE ? UP : DOWN>(ind, ourTeam.allies, ourTeam.enemies, gs.st.board);
+					uint64_t scanResult = scanRay<team == Team::WHITE ? WHITE_PAWN_FORWARD : BLACK_PAWN_FORWARD>(ind, ourTeam.allies, ourTeam.enemies, gs.st.board);
 					uint64_t nonCaptures = scanResult & empty & ourTeam.pawnMoves[ind];
 					uint64_t enpassant = gs.st.enpassant & ourTeam.pawnCaptures[ind];
 

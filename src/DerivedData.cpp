@@ -180,8 +180,18 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		opts2.makeLegalMoveList = false;
 		opts2.skipPinChecks = true;
 		bool savedWhitesTurn = gs.st.whitesTurn;
+		uint64_t squaresAttackedByEnemies = savedWhitesTurn ? black.attackedSquares : white.attackedSquares;
+		uint64_t checkers = savedWhitesTurn ? white.checkers : black.checkers;
 		for (int i = 0; i < legalMoves.size(); ++i)
 		{
+			if (!checkers)
+			{
+				if (!gs.isEnPassantMove(legalMoves[i]))
+				{
+					uint64_t bit = 1ull << legalMoves[i].from.toIndex();
+					if ((bit & squaresAttackedByEnemies) == 0) continue;
+				}
+			}
 			Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
 			uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
 			if (isSquareAttacked(kingIndex, savedWhitesTurn, modBoard))

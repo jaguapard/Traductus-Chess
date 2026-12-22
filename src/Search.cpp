@@ -291,10 +291,18 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	const float originalAlpha = alpha, originalBeta = beta;
 	bool currSideChecked = gs.isTeamToMoveInCheck();
 	bool stopExtending = currentDepth > baseDepth + 3;
+
+	std::optional<DerivedData> dd;
 	if (currSideChecked && !stopExtending) remainingDepth = std::max(1, remainingDepth);
 	if (remainingDepth > 0)
 	{
 		ttHit = globals.transpositionTable.get(stateHash);
+		if (ttHit && ttHit->bestMoveValid)
+		{
+			dd = DerivedData(gs);
+			if (!(dd->legalMoves.find(ttHit->bestMove))) ttHit = nullptr; //attempt to lessen hash collisions?
+		}
+		
 		if (ttHit)
 		{
 			const auto& entry = *ttHit;
@@ -327,14 +335,15 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			}
 		}
 	}
-	DerivedData dd(gs);
-	gs.updateStatus(&dd);
+
+	if (!dd) dd = DerivedData(gs);
+	gs.updateStatus(&dd.value());
 
 	bool addToTT = true;
 	TTBound ttBoundType = TTBound::EXACT;
 	//First, see if we're already done before any search
 	//Since we aren't assigning TT bound type and best move is garbage, just skip adding these to TT
-	if (auto e = evaluateIfTerminal(currentDepth, &dd)) { ret.eval = *e; addToTT = false; }
+	if (auto e = evaluateIfTerminal(currentDepth, &dd.value())) { ret.eval = *e; addToTT = false; }
 	else if (remainingDepth <= 0) { addToTT = false; ret.eval = quiescence(currentDepth, 16, alpha, beta); }
 	else //else if there's depth remaining, search recursively
 	{
@@ -355,7 +364,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			}
 		}
 		
-		auto orderedMoves = orderMoves(dd.legalMoves, ttHit, searchTeam);
+		auto orderedMoves = orderMoves(dd->legalMoves, ttHit, searchTeam);
 		uint32_t piecesBefore = std::popcount(gs.st.board.white | gs.st.board.black);
 		for (auto& info : orderedMoves)
 		{
@@ -451,6 +460,10 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 		}
 
 		TranspositionTableEntry* ttHit = globals.transpositionTable.get(gs.hash());
+		if (ttHit && ttHit->bestMoveValid)
+		{
+			if (!(dd.legalMoves.find(ttHit->bestMove))) ttHit = nullptr; //attempt to lessen hash collisions?
+		}
 		auto orderedMoves = orderMoves(*filteredMoves, ttHit, searchTeam);
 		for (auto& info : orderedMoves)
 		{

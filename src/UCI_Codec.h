@@ -16,7 +16,7 @@ struct UCI_InfoLine
 
 	UCI_InfoLine() = default;
 	//deserializes data from UCI string s using game state gs. If gs is null, then some options will be unavailable (such as deserializing principial variations)
-	UCI_InfoLine(const std::string& s, const GameState* gs = nullptr);
+	UCI_InfoLine(const std::string& s, GameState* gs = nullptr);
 	std::string toString() const;
 
 private:
@@ -30,7 +30,7 @@ public:
 	std::optional<Move> bestmove, ponder;
 	UCI_Codec() = default;
 	//deserializes data from UCI string s using game state gs. If gs is null, then some options will be unavailable (such as deserializing principial variations)
-	UCI_Codec(const std::string& s, const GameState* gs = nullptr);
+	UCI_Codec(const std::string& s, GameState* gs = nullptr);
 	std::string toString() const;
 private:
 };

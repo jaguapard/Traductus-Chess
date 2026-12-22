@@ -59,7 +59,7 @@ void readIntoOptional(std::optional<T>& opt, std::stringstream& ss)
     T x;
     if (ss >> x) { opt = x; };
 }
-UCI_InfoLine::UCI_InfoLine(const std::string& s, const GameState* gs)
+UCI_InfoLine::UCI_InfoLine(const std::string& s, GameState* gs)
 {
     //static const std::string keyNames[] = {"depth", "seldepth", "multipv", "cp", "mate", "nodes", "nps", "time", "pv"};
     //std::vector<std::pair<std::string, size_t>> keyInds;
@@ -146,7 +146,7 @@ std::string UCI_InfoLine::toString() const
     return "";
 }
 
-UCI_Codec::UCI_Codec(const std::string& s, const GameState* gs)
+UCI_Codec::UCI_Codec(const std::string& s, GameState* gs)
 {
     std::stringstream ss(s);
     std::string key;

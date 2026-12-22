@@ -83,30 +83,7 @@ void UCI()
 			int moveCounter = 0;
 			while (followup >> moveStr)
 			{
-				std::string src = moveStr.substr(0, 2);
-				std::string dst = moveStr.substr(2, 2);
-
-				Move move(Square(src), Square(dst), MoveType::MOVE_TO_SQUARE);
-				Piece srcPiece = gameState.getPieceAt(move.from);
-				Piece dstPiece = gameState.getPieceAt(move.to);
-				if (moveStr.length() > 4)
-				{
-					if (moveStr[4] == 'q') move.type = MoveType::MOVE_AND_PROMOTE_TO_QUEEN;
-					else if (moveStr[4] == 'n') move.type = MoveType::MOVE_AND_PROMOTE_TO_KNIGHT;
-					else if (moveStr[4] == 'r') move.type = MoveType::MOVE_AND_PROMOTE_TO_ROOK;
-					else if (moveStr[4] == 'b') move.type = MoveType::MOVE_AND_PROMOTE_TO_BISHOP;
-					else throw TraductusException("Unexpected symbols after UCI move not matching promotion symbols: " + moveStr.substr(4));
-				}
-
-				if (srcPiece.type == PieceType::KING && abs(move.from.x - move.to.x) > 1)
-				{
-					if (moveStr == "e1g1") move.type = MoveType::WHITE_KINGSIDE_CASTLE;
-					else if (moveStr == "e1c1") move.type = MoveType::WHITE_QUEENSIDE_CASTLE;
-					else if (moveStr == "e8g8") move.type = MoveType::BLACK_KINGSIDE_CASTLE;
-					else if (moveStr == "e8c8") move.type = MoveType::BLACK_QUEENSIDE_CASTLE;
-					else throw TraductusException("UCI wrong castling: " + moveStr);
-				}
-
+				Move move = Move::fromUCI(moveStr, gameState);
 				MoveResult result = gameState.tryCommitMove(move);
 				if (!result.applied) throw TraductusException((std::stringstream() << "UCI illegal move: " << moveStr << " at position " << moveCounter << ": " << StringifyEnum(result.checkStatus)).str());
 				gameState.updateStatus();

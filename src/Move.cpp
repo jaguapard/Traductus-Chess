@@ -97,14 +97,15 @@ Move Move::fromUCI(const std::string& moveStr, GameState& gs)
 
 	Square srcSq(src), dstSq(dst);
 	bool isCastling = gs.getPieceAt(src).type == PieceType::KING && std::abs(dstSq.x - srcSq.x) == 2;
-	bool isEnpassant = gs.getPieceAt(srcSq).type == PieceType::PAWN && std::countr_zero(gs.st.enpassant) == (1ull << dstSq.toIndex());
+	bool isEnpassant = gs.getPieceAt(srcSq).type == PieceType::PAWN && gs.st.enpassant == (1ull << dstSq.toIndex());
 	Move move(srcSq, dstSq, MoveType::MOVE_TO_SQUARE);
 	if (moveStr.length() > 4)
 	{
 		if (moveStr[4] == 'q') move.type = MoveType::MOVE_AND_PROMOTE_TO_QUEEN;
-		if (moveStr[4] == 'n') move.type = MoveType::MOVE_AND_PROMOTE_TO_KNIGHT;
-		if (moveStr[4] == 'r') move.type = MoveType::MOVE_AND_PROMOTE_TO_ROOK;
-		if (moveStr[4] == 'b') move.type = MoveType::MOVE_AND_PROMOTE_TO_BISHOP;
+		else if (moveStr[4] == 'n') move.type = MoveType::MOVE_AND_PROMOTE_TO_KNIGHT;
+		else if (moveStr[4] == 'r') move.type = MoveType::MOVE_AND_PROMOTE_TO_ROOK;
+		else if (moveStr[4] == 'b') move.type = MoveType::MOVE_AND_PROMOTE_TO_BISHOP;
+		else throw TraductusException("Unexpected symbols after UCI move not matching promotion symbols: " + moveStr.substr(4));
 	}
 	else if (isCastling)
 	{

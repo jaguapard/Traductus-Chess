@@ -180,21 +180,36 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		opts2.makeLegalMoveList = false;
 		opts2.skipPinChecks = true;
 		bool savedWhitesTurn = gs.st.whitesTurn;
-		uint64_t squaresAttackedByEnemies = savedWhitesTurn ? black.attackedSquares : white.attackedSquares;
-		uint64_t checkers = savedWhitesTurn ? white.checkers : black.checkers;
+		//uint64_t squaresAttackedByEnemies = savedWhitesTurn ? black.attackedSquares : white.attackedSquares;
+		uint64_t safeSquares = ~(savedWhitesTurn ? black.attackedSquares : white.attackedSquares); //FIXME: not exactly, enemies defended by other enemies still considered safe here, should fix!
+		uint64_t checkerCount = std::popcount(savedWhitesTurn ? white.checkers : black.checkers);
+		//uint64_t checkers = savedWhitesTurn ? white.checkers : black.checkers;
 		for (int i = 0; i < legalMoves.size(); ++i)
 		{
-			if (!checkers)
+			std::optional<bool> legalityGuarantee; //true = surely legal, false = surely illegal, nullopt = not sure
+			//king moves: only to safe squares
+			if (teamToMoveInfo.kingIndex == legalMoves[i].from)
+			{
+				//if (safeSquares & (1ull << legalMoves[i].to.toIndex())) continue;
+				if (!(safeSquares & (1ull << legalMoves[i].to.toIndex()))) legalityGuarantee = false; //safeSquares is not exactly correct, but this should be good enough (i.e. square deemed unsafe is definetely unsafe, but some not deemed may leak some unsafe ones, so only make false guarantee)
+			}
+			else if (checkerCount == 0) //no checkers - pieces not attacked by enemies can move freely (post-occlusion check)
 			{
 				if (!gs.isEnPassantMove(legalMoves[i]))
 				{
 					uint64_t bit = 1ull << legalMoves[i].from.toIndex();
-					if ((bit & squaresAttackedByEnemies) == 0) continue;
+					if (bit & safeSquares) continue; //bypassed legality guarantee system = forced legal
 				}
 			}
-			Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
-			uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
-			if (isSquareAttacked(kingIndex, savedWhitesTurn, modBoard))
+			//else if (checkerCount > 1) legalityGuarantee = (teamToMoveInfo.kingIndex == legalMoves[i].from.toIndex()) && ((1ull << legalMoves[i].to.toIndex()) & ~squaresAttackedByEnemies); //multiple checkers - only king moves are legal and only to safe squares
+			
+			if (!legalityGuarantee.has_value()) //general case: apply a move, illegal if king not safe
+			{
+				Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
+				uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
+				legalityGuarantee = !isSquareAttacked(kingIndex, savedWhitesTurn, modBoard);
+			}
+			if (!legalityGuarantee.value())
 			{
 				legalMoves[i--] = legalMoves.back();
 				legalMoves.pop_back();

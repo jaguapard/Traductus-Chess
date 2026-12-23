@@ -554,8 +554,6 @@
     <ClInclude Include="src\Piece.h" />
     <ClInclude Include="src\PreallocatedArray.h" />
     <ClInclude Include="src\Process.h" />
-    <ClInclude Include="src\PV.h" />
-    <ClInclude Include="src\Search.h" />
     <ClInclude Include="src\Square.h" />
     <ClInclude Include="src\TraductusException.h" />
     <ClInclude Include="src\TranspositionTable.h" />
@@ -572,8 +570,6 @@
     <ClCompile Include="src\GUI_Game.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\Move.cpp" />
-    <ClCompile Include="src\PV.cpp" />
-    <ClCompile Include="src\Search.cpp" />
     <ClCompile Include="src\Square.cpp" />
     <ClCompile Include="src\TraductusException.cpp" />
     <ClCompile Include="src\TranspositionTable.cpp" />

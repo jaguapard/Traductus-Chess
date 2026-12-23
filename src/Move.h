@@ -52,5 +52,7 @@ private:
 	uint16_t _from : 6, _to : 6, _type : 4; //bits 0..5 store source square index, 6..11 target square index, 12..15 type 
 };
 
-constexpr size_t MAX_LEGAL_MOVES = 218;
+constexpr size_t MAX_LEGAL_MOVES = 218; //max moves in classical
+constexpr size_t MAX_PSEUDOLEGAL_MOVES = 332; //max pseudolegal moves in classical: 9 queens*28 + 2 rooks*14 + 2 bishops*14 + 2 knights*8 + king*8
 typedef PreallocatedArray<Move, MAX_LEGAL_MOVES> MoveList; //should probably fit all legal moves in classical, right?
+typedef PreallocatedArray<Move, MAX_PSEUDOLEGAL_MOVES> PseudoMoveList;

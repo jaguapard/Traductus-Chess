@@ -8,19 +8,17 @@ class Square
 {
 public:
 	Square() = default;
-	Square(int ind);
-	Square(int8_t x, int8_t y);
+	Square(uint8_t ind);
+	Square(uint8_t x, uint8_t y);
 	Square(const char* algebraic);
 	Square(const std::string& algebraic);
-
-	int8_t x, y;
 
 	bool inBounds() const;
 	bool outOfBounds() const;
 	bool operator==(const Square& other) const;
 	bool operator<(const Square& other) const;
-	int toIndex() const;
-	int toFathomIndex() const;
+	
+	operator uint8_t() const;
 
 	std::string toAlgebraic() const;
 
@@ -36,4 +34,5 @@ public:
 			}();
 	}
 private:
+	uint8_t index;
 };

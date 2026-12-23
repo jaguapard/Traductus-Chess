@@ -1,22 +1,20 @@
 #include "Square.h"
 #include <assert.h>
 
-Square::Square(int ind)
-{
-	y = ind / 8; x = ind % 8;
+Square::Square(uint8_t ind)
+	:index(ind)
+{	
 }
 
-Square::Square(int8_t x, int8_t y)
-	:x(x), y(y)
-{
-}
+Square::Square(uint8_t x, uint8_t y)
+	:index(y*8+x)
+{}
 
 Square::Square(const char* algebraic)
 {
 	assert(algebraic[0] >= 'a' && algebraic[0] <= 'h');
 	assert(algebraic[1] >= '1' && algebraic[1] <= '8');
-	x = algebraic[0] - 'a';
-	y = 7 - (algebraic[1] - '1');
+	*this = Square(algebraic[0] - 'a', algebraic[1] - '1');
 }
 
 Square::Square(const std::string& algebraic)
@@ -27,7 +25,7 @@ Square::Square(const std::string& algebraic)
 
 bool Square::inBounds() const
 {
-	return x >= 0 && x < 8 && y >= 0 && y < 8;
+	return index < 64;
 }
 
 bool Square::outOfBounds() const
@@ -37,28 +35,22 @@ bool Square::outOfBounds() const
 
 bool Square::operator==(const Square& other) const
 {
-	return x == other.x && y == other.y;
+	return index == other.index;
 }
 bool Square::operator<(const Square& other) const
 {
-	if (x == other.x) return y < other.y;
-	return x < other.x;
+	return index < other.index;
 }
 
-int Square::toIndex() const
+Square::operator uint8_t() const
 {
-	return y * 8 + x;
-}
-
-int Square::toFathomIndex() const
-{
-	return Square(x, 7 - y).toIndex();
+	return index;
 }
 
 std::string Square::toAlgebraic() const
 {
 	std::string ret = "xx";
-	ret[0] = 'a' + x;
-	ret[1] = '8' - y;
+	ret[0] = 'a' + index % 8;
+	ret[1] = '1' + index / 8;
 	return ret;
 }

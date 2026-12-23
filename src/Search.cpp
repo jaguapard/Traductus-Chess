@@ -191,15 +191,15 @@ PreallocatedArray<Search::MoveInfo, MAX_MOVES> Search::orderMoves(const MoveList
 		else
 		{
 			uint64_t dstBit = 1ull << it.to.toIndex();
-			Piece attacker = gs.getPieceAt(it.from);
-			bool enpassant = gs.st.enpassant == dstBit && attacker.type == PieceType::PAWN;
-			bool isCapture = it.isMotionMove() && ((notEmpty & (1ull << it.to.toIndex())) || enpassant);
+			bool enpassant = it.type == MoveType::EN_PASSANT_CAPTURE;
+			bool isCapture = it.isMotionMove() && ((notEmpty & dstBit) || enpassant);
 			if (isCapture)
 			{
 				float exchangeValue;
 				if (enpassant) exchangeValue = globals.mvvLvaVictimValue[PieceType::PAWN] - globals.mvvLvaAttackerValue[PieceType::PAWN];
 				else
 				{
+					Piece attacker = gs.getPieceAt(it.from);
 					exchangeValue = globals.mvvLvaVictimValue[victim.type] - globals.mvvLvaAttackerValue[attacker.type];
 				}
 				info.order = MoveInfo::CAPTURES;

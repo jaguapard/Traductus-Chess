@@ -169,9 +169,9 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	return ret;
 }
 
-PreallocatedArray<Search::MoveInfo, MAX_MOVES> Search::orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam)
+PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam)
 {
-	PreallocatedArray<MoveInfo, MAX_MOVES> orderedMoves;
+	PreallocatedArray<MoveInfo, MAX_LEGAL_MOVES> orderedMoves;
 	uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
 	bool hasTTMove = ttHit && ttHit->bestMoveValid;
 	for (auto& it : legalMoves)

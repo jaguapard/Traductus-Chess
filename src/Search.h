@@ -65,7 +65,7 @@ private:
 		}
 	};
 
-	PreallocatedArray<MoveInfo, MAX_MOVES> orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam);
+	PreallocatedArray<MoveInfo, MAX_LEGAL_MOVES> orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam);
 
 	//forcibly interrupts the search if it is over budgets
 	void checkBudgets();

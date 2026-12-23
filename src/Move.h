@@ -52,5 +52,5 @@ private:
 	uint16_t _from : 6, _to : 6, _type : 4; //bits 0..5 store source square index, 6..11 target square index, 12..15 type 
 };
 
-constexpr size_t MAX_MOVES = 218;
-typedef PreallocatedArray<Move, MAX_MOVES> MoveList; //should probably fit all legal moves in classical, right?
+constexpr size_t MAX_LEGAL_MOVES = 218;
+typedef PreallocatedArray<Move, MAX_LEGAL_MOVES> MoveList; //should probably fit all legal moves in classical, right?

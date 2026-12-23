@@ -543,11 +543,9 @@
     <ClInclude Include="src\BitRange.h" />
     <ClInclude Include="src\Board.h" />
     <ClInclude Include="src\BoardView.h" />
-    <ClInclude Include="src\DerivedData.h" />
     <ClInclude Include="src\EnumArray.h" />
     <ClInclude Include="src\enums.h" />
     <ClInclude Include="src\Evaluation.h" />
-    <ClInclude Include="src\FEN_Codec.h" />
     <ClInclude Include="src\GameState.h" />
     <ClInclude Include="src\globals.h" />
     <ClInclude Include="src\GUI_Game.h" />
@@ -568,11 +566,8 @@
     <ClCompile Include="lib\fathom\tbprobe.cpp" />
     <ClCompile Include="src\Board.cpp" />
     <ClCompile Include="src\BoardView.cpp" />
-    <ClCompile Include="src\DerivedData.cpp" />
     <ClCompile Include="src\enums.cpp" />
     <ClCompile Include="src\Evaluation.cpp" />
-    <ClCompile Include="src\FEN_Codec.cpp" />
-    <ClCompile Include="src\GameState.cpp" />
     <ClCompile Include="src\globals.cpp" />
     <ClCompile Include="src\GUI_Game.cpp" />
     <ClCompile Include="src\main.cpp" />

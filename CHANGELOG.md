@@ -1,11 +1,22 @@
 # Changelog
 
+## v0.6: Bear (Dec 24, 2026)
+## Engine
+- Added Null move pruning and UCI option to enable/disable it
+- Replaced extensions on captures and promotions with quiescent search
+- Increased transposition table stored hash to 48 bits, up from 32 (this may provide more resistance to collisions, but lower bits of the hash already govern the bucket index, so the actual stored capacity only increased from ~56 bits (for 16M entry table) to full 64 bits). This change doesn't increase TT entry size due to it using previously empty padding.
+- Added a workaround for illegal move output: searches that returned moves illegal in root position are not commited to output
+- Some move generation optimizations allowing for ~2x faster performance of search overall vs without this optinization.
+
+## GUI
+Search now uses 5/15 sec deadlines instead of fixed depth
+
 ## v0.5: Fox (Dec 18, 2026)
 
 ### Engine
 - Added transposition table, iterative deepening, time management, MVV-LVA heuristic, move ordering is now TT best move > promotions > checks > MVV-LVA > other moves
 - Added search extensions on checks, promotions and captures, limited to not go beyond ~+5 plies to base depth
-- Now outputs principial variation while searching
+- Now outputs principal variation while searching
 - Endgame tablebases are now polled not only at root nodes, but on all child nodes too (only WDL is polled for children)
 - Added ability to define limits for search: fixed depth, node budget, soft and hard time deadlines. These can be defined simultaneously and the first encountered limit will interrupt the search. Soft deadline will not start a next depth iteration if it expects the search to exceed it, hard deadline forcibly interrupts current search and returns the last finished iteration. If no limits are set, soft deadline of 10 sec and hard deadline of 30 sec will be used as fallback.
 - Evaluation function changed: buggy mobility bonus replaced by incentive for having more attacked squares, defending allies and attacking enemies

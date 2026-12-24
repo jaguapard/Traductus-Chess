@@ -428,13 +428,15 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 	++nodesSearched;
 	++qnodes;
 	Evaluation ret = Evaluation(-INFINITY, gs.st.whitesTurn);
-	DerivedData dd(gs);
+	DeriveOptions dd_opts;
+	bool checked = gs.isTeamToMoveInCheck();
+	dd_opts.skipQuietMoves = !checked;
+	DerivedData dd(gs, dd_opts);
 	if (auto e = evaluateIfTerminal(currentDepth, &dd)) return *e;
 	else if (remainingDepth <= 0) return evaluateCurrentPosition(&dd);
 	else
 	{
 		bool searchTeam = gs.st.whitesTurn;
-		bool checked = gs.isTeamToMoveInCheck();
 		if (!checked)
 		{
 			Evaluation standPat = evaluateCurrentPosition(&dd);
@@ -444,21 +446,7 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 			ret = standPat;
 		}
 
-		const MoveList* filteredMoves;
-		MoveList dummy;
-		if (checked) filteredMoves = &dd.legalMoves;
-		else
-		{
-			filteredMoves = &dummy;
-			for (auto& move : dd.legalMoves)
-			{
-				if (!move.isMotionMove()) continue;
-				uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
-				//qsearch captures and promotions if not checked, otherwise, search all legal moves
-				if (!gs.isEnPassantMove(move) && !move.isPromotionMove() && !(notEmpty & (1ull << move.to.toIndex()))) continue;
-				dummy.push_back(move);
-			}
-		}
+		const MoveList* filteredMoves = &dd.legalMoves;
 
 		TranspositionTableEntry* ttHit = globals.transpositionTable.get(gs.hash());
 		if (ttHit && ttHit->bestMoveValid)

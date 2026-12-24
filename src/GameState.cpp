@@ -120,11 +120,11 @@ void GameState::updateStatus(const DerivedData* useDD)
 		*generated = DerivedData(*this);
 		dd = generated;
 	}
-	bool kingChecked = st.whitesTurn ? dd->white.checkers : dd->black.checkers;
+	bool kingChecked = isTeamToMoveInCheck();
 
 	using enum GameStatus;
 	this->gameStatus = [&]() {
-		if (dd->legalMoves.size() == 0)
+		if (!dd->hasAnyLegalMoves)
 		{
 			if (kingChecked) return st.whitesTurn ? BLACK_WON_BY_CHECKMATE : WHITE_WON_BY_CHECKMATE;
 			return DRAW_STALEMATE;

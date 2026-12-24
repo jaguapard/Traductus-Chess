@@ -8,6 +8,7 @@ struct DeriveOptions
 {
 	bool makeLegalMoveList = true;
 	bool skipPinChecks = false;
+	bool skipQuietMoves = false;
 };
 struct TeamInfo
 {
@@ -17,6 +18,7 @@ struct TeamInfo
 };
 struct DerivedData
 {
+	bool hasAnyLegalMoves = false;
 	//std::array<uint64_t, 64> motionMatrix; //can piece at square i move into square j?
 	TeamInfo white, black;
 	MoveList legalMoves;

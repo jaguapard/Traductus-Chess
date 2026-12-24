@@ -187,36 +187,31 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		//uint64_t checkers = savedWhitesTurn ? white.checkers : black.checkers;
 		for (int i = 0; i < legalMoves.size(); ++i)
 		{
-			std::optional<bool> legalityGuarantee; //true = surely legal, false = surely illegal, nullopt = not sure
-			//king moves: only to safe squares
-			if (teamToMoveInfo.kingIndex == legalMoves[i].from)
-			{
-				//if (safeSquares & (1ull << legalMoves[i].to.toIndex())) continue;
-				if (!(safeSquares & (1ull << legalMoves[i].to.toIndex()))) legalityGuarantee = false; //safeSquares is not exactly correct, but this should be good enough (i.e. square deemed unsafe is definetely unsafe, but some not deemed may leak some unsafe ones, so only make false guarantee)
-			}
-			else if (checkerCount == 0) //no checkers - pieces not attacked by enemies can move freely (post-occlusion check)
-			{
-				if (legalMoves[i].type != MoveType::EN_PASSANT_CAPTURE)
-				{
-					uint64_t bit = 1ull << legalMoves[i].from.toIndex();
-					if (bit & safeSquares) continue; //bypassed legality guarantee system = forced legal
-				}
-			}
-			//else if (checkerCount > 1) legalityGuarantee = (teamToMoveInfo.kingIndex == legalMoves[i].from.toIndex()) && ((1ull << legalMoves[i].to.toIndex()) & ~squaresAttackedByEnemies); //multiple checkers - only king moves are legal and only to safe squares
-			
-			if (!legalityGuarantee.has_value()) //general case: apply a move, illegal if king not safe
+			bool skipDueToQuietness = [&](Move m) {
+				if (!opts.skipQuietMoves) return false;
+				if (m.isCastlingMove()) return true;
+				if (m.isPromotionMove()) return false;
+				if ((1ull << m.to.toIndex()) & teamToMoveInfo.enemies) return false; //normal capture
+				if (m.type == EN_PASSANT_CAPTURE) return false;
+				return true;
+				}(legalMoves[i]);
+
+			bool legal;
+			if (!hasAnyLegalMoves || !skipDueToQuietness)
 			{
 				Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
 				uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
-				legalityGuarantee = !isSquareAttacked(kingIndex, savedWhitesTurn, modBoard);
+				legal = !isSquareAttacked(kingIndex, savedWhitesTurn, modBoard);
+				hasAnyLegalMoves |= legal;
 			}
-			if (!legalityGuarantee.value())
+			if (skipDueToQuietness || !legal)
 			{
 				legalMoves[i--] = legalMoves.back();
 				legalMoves.pop_back();
 			}
 		}
 
+		size_t sizeBeforeCastles = legalMoves.size();
 		//the castlings already include legality checking, so they bypass the normal filtering loop
 		if (gs.st.whitesTurn)
 		{
@@ -246,6 +241,13 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				uint64_t emptyCheck = (1ull << 1) | (1ull << 2) | (1ull << 3);
 				uint64_t checkCheck = (1ull << 2) | (1ull << 3) | (1ull << 4);
 				if (!(notEmpty & emptyCheck) && !(opponentTeamInfo.attackedSquares & checkCheck)) legalMoves.push_back(Move({}, {}, MoveType::BLACK_QUEENSIDE_CASTLE));
+			}
+		}
+		if (opts.skipQuietMoves)
+		{
+			if (sizeBeforeCastles < legalMoves.size()) {
+				hasAnyLegalMoves = true;
+				legalMoves.resize(sizeBeforeCastles); //castlings are considered quiet, so remove them if skipping quiet moves
 			}
 		}
 	}

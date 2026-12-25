@@ -13,6 +13,12 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Header Files\lib">
+      <UniqueIdentifier>{62ae9906-457f-427e-b733-e97962811f3e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\lib\stockfish_nnue_probe">
+      <UniqueIdentifier>{df90d49a-28fe-488a-82c2-eb3be7acf89a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include="CHANGELOG.md">
@@ -92,6 +98,9 @@
     <ClInclude Include="src\BitRange.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="lib\stockfish_nnue_probe\probe.h">
+      <Filter>Header Files\lib\stockfish_nnue_probe</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Board.cpp">
@@ -149,6 +158,27 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="lib\fathom\tbprobe.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\bitboard.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\evaluate.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\misc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\position.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\probe.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\nnue\evaluate_nnue.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lib\stockfish_nnue_probe\nnue\features\half_ka_v2_hm.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

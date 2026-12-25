@@ -540,6 +540,7 @@
     <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="lib\stockfish_nnue_probe\probe.h" />
     <ClInclude Include="src\BitRange.h" />
     <ClInclude Include="src\Board.h" />
     <ClInclude Include="src\BoardView.h" />
@@ -566,6 +567,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="lib\fathom\tbprobe.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\bitboard.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\evaluate.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\misc.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\nnue\evaluate_nnue.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\nnue\features\half_ka_v2_hm.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\position.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\probe.cpp" />
     <ClCompile Include="src\Board.cpp" />
     <ClCompile Include="src\BoardView.cpp" />
     <ClCompile Include="src\DerivedData.cpp" />

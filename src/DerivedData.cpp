@@ -37,8 +37,6 @@ uint64_t scanRay(uint64_t ind, uint64_t allies, uint64_t enemies, const Board& b
 		uint64_t shiftMsk = 1ull << firstOccluderInd; //since shift by variable 64 is UB, an occluder at 63 (h1) would break naive 1ull<<(firstOccluderInd+1))
 		pathable = ray & ((shiftMsk << 1) - 1);
 	}
-
-	pathable &= ~allies;
 	return pathable;
 }
 

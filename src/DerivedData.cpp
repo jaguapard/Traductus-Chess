@@ -194,10 +194,11 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				}(legalMoves[i]);
 
 			enum { UNKNOWN, LEGAL, ILLEGAL } legality = [&](Move move) {
-				if (legalMoves[i].from.toIndex() == teamToMoveInfo.kingIndex) return safeSquares & (1ull << legalMoves[i].to.toIndex()) ? LEGAL : ILLEGAL;
+				if (move.from.toIndex() == teamToMoveInfo.kingIndex) return safeSquares & (1ull << legalMoves[i].to.toIndex()) ? UNKNOWN : ILLEGAL; //DO NOT change UNKNOWN to LEGAL, for some reason, this check is not good enough for that. The ILLEGAL case is correct.
+				if (move.type == EN_PASSANT_CAPTURE) return UNKNOWN; //always check legality of en passant moves explicitly, since it's hard to properly account multiple piece moves at once
 				if (checkerCount == 0) //non-king pieces cannot be pinned if they are not attacked by enemies
 				{
-					uint64_t srcBit = (1ull << legalMoves[i].from.toIndex());
+					uint64_t srcBit = (1ull << move.from.toIndex());
 					if (safeSquares & srcBit) return LEGAL;
 				}
 				if (checkerCount > 1) return ILLEGAL; //non-king moves on multiple check are not allowed

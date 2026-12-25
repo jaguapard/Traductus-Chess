@@ -179,9 +179,8 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		opts2.makeLegalMoveList = false;
 		opts2.skipPinChecks = true;
 		bool savedWhitesTurn = gs.st.whitesTurn;
-		//uint64_t squaresAttackedByEnemies = savedWhitesTurn ? black.attackedSquares : white.attackedSquares;
-		uint64_t safeSquares = ~(savedWhitesTurn ? black.attackedSquares : white.attackedSquares); //FIXME: not exactly, enemies defended by other enemies still considered safe here, should fix!
-		uint64_t checkerCount = std::popcount(savedWhitesTurn ? white.checkers : black.checkers);
+		uint64_t safeSquares = ~(opponentTeamInfo.attackedSquares); //FIXME: not exactly, enemies defended by other enemies still considered safe here, should fix!
+		uint64_t checkerCount = std::popcount(teamToMoveInfo.checkers);
 		//uint64_t checkers = savedWhitesTurn ? white.checkers : black.checkers;
 		for (int i = 0; i < legalMoves.size(); ++i)
 		{
@@ -194,15 +193,26 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				return true;
 				}(legalMoves[i]);
 
-			bool legal;
+			enum Legality { UNKNOWN, LEGAL, ILLEGAL };
+			Legality legality = UNKNOWN;
+			if (legalMoves[i].from.toIndex() == teamToMoveInfo.kingIndex && ~(safeSquares & (1ull << legalMoves[i].to.toIndex()))) legality = ILLEGAL;
+			else if (checkerCount == 0)
+			{
+				uint64_t srcBit = (1ull << legalMoves[i].from.toIndex());
+				if (safeSquares & srcBit) legality = LEGAL;
+			}
+			else if (checkerCount == 2)
+			{
+				
+			}
 			if (!hasAnyLegalMoves || !skipDueToQuietness)
 			{
 				Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
 				uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
-				legal = !isSquareAttacked(kingIndex, savedWhitesTurn, modBoard);
-				hasAnyLegalMoves |= legal;
+				legality = isSquareAttacked(kingIndex, savedWhitesTurn, modBoard) ? ILLEGAL : LEGAL;
 			}
-			if (skipDueToQuietness || !legal)
+			if (legality == LEGAL) hasAnyLegalMoves = true;
+			if (skipDueToQuietness || legality == ILLEGAL)
 			{
 				legalMoves[i--] = legalMoves.back();
 				legalMoves.pop_back();

@@ -179,6 +179,7 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 	{
 		MoveInfo info;
 		info.move = it;
+		info.value = 0;
 		Piece victim = gs.getPieceAt(it.to);
 		if (hasTTMove && ttHit->bestMove == it) { info.order = MoveInfo::TT_MOVE; }
 		else if (auto promo = it.getPromotionTarget())

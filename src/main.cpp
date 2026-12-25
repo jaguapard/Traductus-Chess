@@ -36,6 +36,7 @@
 #include "UCI_Codec.h"
 #include "Search.h"
 #include "UCI_Printer.h"
+#include "../lib/stockfish_nnue_probe/probe.h"
 
 void UCI()
 {
@@ -324,8 +325,9 @@ void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t 
 Globals globals;
 int main(int argc, char** argv)
 {
-	globals.init();
 	std::cout << "Traductus Chess engine.\n";
+	Stockfish::Probe::init("nnue/nn-b1a57edbea57.nnue", "nnue/nn-baff1ede1f90.nnue");
+	globals.init();
 	Sentinel tablebaseNannyDontRemoveMe;
 	bool tablebaseLoaded = [&]()
 	{

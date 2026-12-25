@@ -9,6 +9,7 @@
 #include "TraductusException.h"
 #include "UCI_Printer.h"
 #include "BitRange.h"
+#include "../lib/stockfish_nnue_probe/probe.h"
 
 struct SearchInterruptedException
 {
@@ -230,6 +231,44 @@ void Search::checkBudgets()
 
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 {
+	std::array<int, 64> convertedPieces;
+	std::array<int, 32> pieces, inds;
+	int pieceCount = 0;
+	using enum TeamedPieceType;
+	for (size_t i = 0; i < 64; ++i)
+	{
+		uint64_t bit = 1ull << i;
+		int dst = Square(i).toFathomIndex();
+		int k;
+		switch (gs.getPieceAt(i).teamedType)
+		{
+		case EMPTY: k = 0; break;
+		case WHITE_PAWN: k = 1; break;
+		case WHITE_KNIGHT: k = 2; break;
+		case WHITE_BISHOP: k = 3; break;
+		case WHITE_ROOK: k = 4; break;
+		case WHITE_QUEEN: k = 5; break;
+		case WHITE_KING: k = 6; break;
+		case BLACK_PAWN: k = 9; break;
+		case BLACK_KNIGHT: k = 10; break;
+		case BLACK_BISHOP: k = 11; break;
+		case BLACK_ROOK: k = 12; break;
+		case BLACK_QUEEN: k = 13; break;
+		case BLACK_KING: k = 14; break;
+		default: assert(false); break;
+		}
+		if (k)
+		{
+			pieces[pieceCount] = k;
+			inds[pieceCount++] = dst;
+		}
+		convertedPieces[dst] = k;
+	}
+	//int eval = Stockfish::Probe::eval(convertedPieces.data(), !gs.st.whitesTurn, gs.st.halfmoves);
+	int eval = Stockfish::Probe::eval(pieces.data(), inds.data(), pieceCount, gs.st.whitesTurn, gs.st.halfmoves); //TODO: ??? README says 0 for white, 1 for black to move but evaluation seems inverted. Readme mistake?
+	//TODO: convert eval when displaying since Stockfish NNUE uses ~208 for pawn
+	return Evaluation(eval * (1.f / 208), gs.st.whitesTurn);
+	/*
 	float whiteScore =
 		std::popcount(gs.st.board.white & gs.st.board.queens) * 9.f +
 		std::popcount(gs.st.board.white & gs.st.board.rooks) * 5.f +
@@ -266,7 +305,7 @@ Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 	score += (std::popcount(defendedAlliesWhite) - std::popcount(defendedAlliesBlack)) * 0.05f;
 	score += (std::popcount(attackedEnemiesWhite) - std::popcount(attackedEnemiesBlack)) * 0.09f;
 
-	return Evaluation(score, true);
+	return Evaluation(score, true);*/
 }
 
 

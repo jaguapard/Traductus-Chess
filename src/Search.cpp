@@ -57,6 +57,7 @@ const std::array<float, 64> pawnMultBlack = []()
 
 SearchReturn Search::findBestMove(const SearchParams& inpParams)
 {
+	globals.transpositionTable.commitGameState(gs);
 	nodesSearched = qnodes = tbHits = seldepth = 0;
 	firstChildFlagTaken = false;
 	this->params = inpParams;

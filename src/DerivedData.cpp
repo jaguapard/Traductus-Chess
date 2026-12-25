@@ -193,24 +193,28 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				return true;
 				}(legalMoves[i]);
 
-			enum Legality { UNKNOWN, LEGAL, ILLEGAL };
-			Legality legality = UNKNOWN;
-			if (legalMoves[i].from.toIndex() == teamToMoveInfo.kingIndex && ~(safeSquares & (1ull << legalMoves[i].to.toIndex()))) legality = ILLEGAL;
-			else if (checkerCount == 0)
+			enum { UNKNOWN, LEGAL, ILLEGAL } legality = [&](Move move) {
+				if (legalMoves[i].from.toIndex() == teamToMoveInfo.kingIndex) return safeSquares & (1ull << legalMoves[i].to.toIndex()) ? LEGAL : ILLEGAL;
+				if (checkerCount == 0) //non-king pieces cannot be pinned if they are not attacked by enemies
+				{
+					uint64_t srcBit = (1ull << legalMoves[i].from.toIndex());
+					if (safeSquares & srcBit) return LEGAL;
+				}
+				if (checkerCount > 1) return ILLEGAL; //non-king moves on multiple check are not allowed
+				return UNKNOWN;
+			}(legalMoves[i]);
+			
+			if (legality == UNKNOWN)
 			{
-				uint64_t srcBit = (1ull << legalMoves[i].from.toIndex());
-				if (safeSquares & srcBit) legality = LEGAL;
+				//check legality if not known if: "noisy" move OR if we haven't got a single legal move yet
+				if (!hasAnyLegalMoves || !skipDueToQuietness)
+				{
+					Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
+					uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
+					legality = isSquareAttacked(kingIndex, savedWhitesTurn, modBoard) ? ILLEGAL : LEGAL;
+				}
 			}
-			else if (checkerCount == 2)
-			{
-				
-			}
-			if (!hasAnyLegalMoves || !skipDueToQuietness)
-			{
-				Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
-				uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
-				legality = isSquareAttacked(kingIndex, savedWhitesTurn, modBoard) ? ILLEGAL : LEGAL;
-			}
+			
 			if (legality == LEGAL) hasAnyLegalMoves = true;
 			if (skipDueToQuietness || legality == ILLEGAL)
 			{

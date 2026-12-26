@@ -231,6 +231,11 @@ void Search::checkBudgets()
 
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 {
+	std::string fen = gs.toFEN();
+	int eval = Stockfish::Probe::eval(fen.c_str());
+	return Evaluation(eval * (1.f / 208), gs.st.whitesTurn);
+
+	/* //TODO: zero eval and nonsense moves bug
 	std::array<int, 64> convertedPieces;
 	std::array<int, 32> pieces, inds;
 	int pieceCount = 0;
@@ -267,7 +272,7 @@ Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 	//int eval = Stockfish::Probe::eval(convertedPieces.data(), !gs.st.whitesTurn, gs.st.halfmoves);
 	int eval = Stockfish::Probe::eval(pieces.data(), inds.data(), pieceCount, gs.st.whitesTurn, gs.st.halfmoves); //TODO: ??? README says 0 for white, 1 for black to move but evaluation seems inverted. Readme mistake?
 	//TODO: convert eval when displaying since Stockfish NNUE uses ~208 for pawn
-	return Evaluation(eval * (1.f / 208), gs.st.whitesTurn);
+	return Evaluation(eval * (1.f / 208), gs.st.whitesTurn);*/
 	/*
 	float whiteScore =
 		std::popcount(gs.st.board.white & gs.st.board.queens) * 9.f +

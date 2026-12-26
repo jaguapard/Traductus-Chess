@@ -43,7 +43,7 @@ void UCI()
 	GameState gameState = GameState::newGame();
 	std::stringstream id;
 	id
-		<< "id name Traductus Chess v0.6\n"
+		<< "id name Traductus Chess v0.7\n"
 		<< "id author jaguapard\n\n"
 		<< "option name Hash type spin default 256 min 1 max 33554432\n"
 		<< "option name SyzygyPath type string default <empty>\n"

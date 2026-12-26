@@ -326,7 +326,16 @@ Globals globals;
 int main(int argc, char** argv)
 {
 	std::cout << "Traductus Chess engine.\n";
-	Stockfish::Probe::init("nnue/nn-b1a57edbea57.nnue", "nnue/nn-baff1ede1f90.nnue");
+	//TODO: embed these into exe
+	const char* nnuePath = getenv("TRADUCTUS_NNUE_PATH");
+	if (!nnuePath)
+	{
+		std::cerr << "Failed to get NNUE path, engine can't continue.\n";
+		return -1;
+	}
+	std::string nnuePathStr = nnuePath;
+	if (nnuePathStr.empty() || nnuePathStr.back() != '\\') nnuePathStr.push_back('\\');
+	Stockfish::Probe::init((nnuePathStr + "nn-b1a57edbea57.nnue").c_str(), (nnuePathStr + "nn-baff1ede1f90.nnue").c_str());
 	globals.init();
 	Sentinel tablebaseNannyDontRemoveMe;
 	bool tablebaseLoaded = [&]()

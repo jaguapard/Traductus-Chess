@@ -70,6 +70,7 @@ private:
 	//forcibly interrupts the search if it is over budgets
 	void checkBudgets();
 	Evaluation evaluateCurrentPosition(const DerivedData* dd);
+	Evaluation HCE(const DerivedData* dd);
 	SearchReturnChild findBestMoveInner(int currentDepth, int remainingDepth, float alpha, float beta);
 	Evaluation quiescence(int currentDepth, int remainingDepth, float alpha, float beta);
 

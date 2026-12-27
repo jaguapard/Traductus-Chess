@@ -268,7 +268,10 @@ Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 	int eval = Stockfish::Probe::eval(pieces.data(), inds.data(), pieceCount, gs.st.whitesTurn, gs.st.halfmoves); //TODO: ??? README says 0 for white, 1 for black to move but evaluation seems inverted. Readme mistake?
 	//TODO: convert eval when displaying since Stockfish NNUE uses ~208 for pawn
 	return Evaluation(eval * (1.f / 208), gs.st.whitesTurn);
-	/*
+}
+
+Evaluation Search::HCE(const DerivedData* dd)
+{
 	float whiteScore =
 		std::popcount(gs.st.board.white & gs.st.board.queens) * 9.f +
 		std::popcount(gs.st.board.white & gs.st.board.rooks) * 5.f +
@@ -296,7 +299,7 @@ Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 		squaresAttackedWhite = dd->white.attackedSquares;
 	}
 	else getAttackedSquares(gs.st.board, &squaresAttackedWhite, &squaresAttackedBlack);
-	
+
 	uint64_t defendedAlliesWhite = gs.st.board.white & squaresAttackedWhite;
 	uint64_t defendedAlliesBlack = gs.st.board.black & squaresAttackedBlack;
 	uint64_t attackedEnemiesWhite = gs.st.board.black & squaresAttackedWhite;
@@ -305,7 +308,7 @@ Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 	score += (std::popcount(defendedAlliesWhite) - std::popcount(defendedAlliesBlack)) * 0.05f;
 	score += (std::popcount(attackedEnemiesWhite) - std::popcount(attackedEnemiesBlack)) * 0.09f;
 
-	return Evaluation(score, true);*/
+	return Evaluation(score, true);
 }
 
 

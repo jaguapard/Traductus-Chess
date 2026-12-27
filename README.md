@@ -1,17 +1,17 @@
 # Traductus Chess
-A simple UCI-capable chess engine with built-in GUI, written in C++. Currently, only Windows is supported.
+UCI-protocol chess engine with built-in basic GUI (only for purposes of playing against the engine), written in C++ (C++20 standard). Currently, only Windows is supported.
 
 ## Run instructions for the users
-Releases page has version archive attached to every release. The archive has all versions of specific release (i.e. SSE2, AVX2, AVX512, UCI only variants).
+Releases page has version archive attached to every release. Each release includes an archive containing the available build variants (SSE2, AVX2, AVX512, and UCI-only builds).
 
-You can use full version with no special instuction set requirements as general one-size-fits-all. Instruction set specific versions currently have very similar perfomance, but this may change in the future.
+You can use full version with no special instuction-set optimizations as general one-size-fits-all. Instruction set specific versions currently have very similar performance, but this may change in the future.
 
-Versions compiled with GUI require SDL3 dlls and chess piece textures, which are all bundled in with the releases. UCI only version exe's are standalone and don't need any external libraries or files.
+Versions compiled with GUI require SDL3 DLLs and chess piece textures, which are all included in the release archives. UCI-only version exe's are standalone and don't need any external libraries or files.
 
 You may need to install Microsoft Visual C++ redistributables for both GUI and UCI only versions.
 
 ## Compilation instructions
-- Open project file in Microsoft Visual Studio 2026 (2022 may work too, but it is unchecked).
+- Open Traductus Chess Engine.slnx in Microsoft Visual Studio 2026. Visual Studio 2022 may also work, but has not been tested.
 - Select a configuration you want
 - If you want to compile with GUI support: download SDL3 development version, go into Traductus Chess Engine project settings, set C++ "Additional Include Directories" and Linker "Additional Library Directories". UCI only version should be able to work as-is without needing this
 - Compile
@@ -19,6 +19,10 @@ You may need to install Microsoft Visual C++ redistributables for both GUI and U
 # Features
 - Basic UCI support, allowing it to be used in any external GUIs, tools or tournament runners that support UCI
 - Basic GUI (if compiled or using binary with GUI support) and ability to play against the engine
-- Engine is rated ~1500-1600 elo and manages it's time automatically (if time limit is provided) or uses predefined fallback search limitations if it's not
+- Engine is rated 1985 rating (vs UCI limited Elo engines) according to [in-house strength testing](Strength%20testing%20results.md). Please note that Lichess bot may run prerelease versions that do not match the latest release's strength). 
+- Engine manages its time automatically (if time limit is provided) or uses predefined fallback search limitations if it's not.
 - Syzygy endgame tablebases support (provide path by either defining `TRADUCTUS_ENDGAME_TABLES_PATH` environment variable or set it via UCI `SyzygyPath` option)
-- Currently, engine has no own opening books
+- Currently, engine has no built-in opening books
+
+# Other
+[Lichess bot account of the engine](https://lichess.org/@/Traductus_Chess_Bot)

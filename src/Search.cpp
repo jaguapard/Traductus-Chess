@@ -211,7 +211,7 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 			else
 			{
 				gs.makeMove(it);
-				info.value = evaluateCurrentPosition(nullptr).valueFor(searchTeam);
+				info.value = HCE(nullptr).valueFor(searchTeam);
 				info.order = gs.isTeamToMoveInCheck() ? MoveInfo::CHECKS : MoveInfo::OTHER;
 				gs.rollback();
 			}

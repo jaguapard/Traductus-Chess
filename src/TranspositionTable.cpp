@@ -26,7 +26,7 @@ TranspositionTableEntry* TranspositionTable::get(uint64_t hash)
 	++stats.fetchAttempts;
 	uint64_t bucket = getBucketIndex(hash);
 	TranspositionTableEntry* p = &storage[bucket];
-	if (p->isEmpty() || p->hashUpperHalf != (hash >> 32) || isUnreachableEntry(*p)) return nullptr;
+	if (p->isEmpty() || p->hash32_64 != (hash >> 32) || p->hash16_32 != ((hash >> 16) & 0xFFFF) || isUnreachableEntry(*p)) return nullptr;
 	++stats.fetchHits;
 	return p;
 }
@@ -62,7 +62,8 @@ TranspositionTableEntry* TranspositionTable::tryInsert(uint64_t hash, bool white
 	}
 
 	incumbent = entry;
-	incumbent.hashUpperHalf = hash >> 32;
+	incumbent.hash16_32 = (hash >> 16) & 0xFFFF;
+	incumbent.hash32_64 = hash >> 32;
 	return &incumbent;
 }
 

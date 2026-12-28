@@ -27,6 +27,7 @@ struct SearchReturn
 
 class GameState;
 struct DerivedData;
+struct TranspositionTableEntry;
 
 typedef PreallocatedArray<Move, 64> PV_array;
 class Search
@@ -42,8 +43,37 @@ private:
 		PV pv;
 	};
 
-	Evaluation evaluateCurrentPosition();
+	struct MoveInfo
+	{
+		enum Order
+		{
+			TT_MOVE,
+			PROMOTIONS,
+			CHECKS,
+			CAPTURES,
+			OTHER,
+		};
+
+		Move move;
+		Order order;
+		float value; //value comparable only within same order type
+
+		bool operator<(const MoveInfo& other) const
+		{
+			if (order != other.order) return order < other.order;
+			return value > other.value; //yes, greater, since we want better valued moves sorted first. Yes, we can override the sort pred, but nah
+		}
+	};
+
+	PreallocatedArray<MoveInfo, MAX_LEGAL_MOVES> orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam);
+
+	//forcibly interrupts the search if it is over budgets
+	void checkBudgets();
+	Evaluation evaluateCurrentPosition(const DerivedData* dd);
 	SearchReturnChild findBestMoveInner(int currentDepth, int remainingDepth, float alpha, float beta);
+	Evaluation quiescence(int currentDepth, int remainingDepth, float alpha, float beta);
+
+	std::optional<Evaluation> evaluateIfTerminal(int currentDepth, const DerivedData* dd);
 	//Attempts to probe endgame tablebases and populate input argument with the probe result. 
 	//Returns true on successfull probe. If probe fails (no endgame tablebases or position does not fit their requirements), nothing is modified and function returns false
 	//rootNode should only be true for the search's root node
@@ -51,7 +81,7 @@ private:
 	GameState& gs;
 	SearchParams params;
 
-	uint64_t nodesSearched, tbHits;
+	uint64_t nodesSearched, qnodes, tbHits;
 	bool firstChildFlagTaken;
 	int seldepth, baseDepth;
 	//UCI_Codec ucified;

@@ -42,10 +42,11 @@ void UCI()
 	GameState gameState = GameState::newGame();
 	std::stringstream id;
 	id
-		<< "id name Traductus v0.5\n"
+		<< "id name Traductus Chess v0.6\n"
 		<< "id author jaguapard\n\n"
 		<< "option name Hash type spin default 256 min 1 max 33554432\n"
 		<< "option name SyzygyPath type string default <empty>\n"
+		<< "option name Null move pruning type check default true\n"
 		<< "uciok\n";
 	std::cout << id.str() << "\n";
 	while (true)
@@ -61,7 +62,7 @@ void UCI()
 		else if (cmd == "isready") std::cout << "readyok\n";
 		else if (cmd == "ucinewgame")
 		{
-			Globals::transpositionTable.clear();
+			globals.transpositionTable.clear();
 			gameState.reset();
 		}
 		else if (cmd == "position")
@@ -82,30 +83,7 @@ void UCI()
 			int moveCounter = 0;
 			while (followup >> moveStr)
 			{
-				std::string src = moveStr.substr(0, 2);
-				std::string dst = moveStr.substr(2, 2);
-
-				Move move(Square(src), Square(dst), MoveType::MOVE_TO_SQUARE);
-				Piece srcPiece = gameState.getPieceAt(move.from);
-				Piece dstPiece = gameState.getPieceAt(move.to);
-				if (moveStr.length() > 4)
-				{
-					if (moveStr[4] == 'q') move.type = MoveType::MOVE_AND_PROMOTE_TO_QUEEN;
-					else if (moveStr[4] == 'n') move.type = MoveType::MOVE_AND_PROMOTE_TO_KNIGHT;
-					else if (moveStr[4] == 'r') move.type = MoveType::MOVE_AND_PROMOTE_TO_ROOK;
-					else if (moveStr[4] == 'b') move.type = MoveType::MOVE_AND_PROMOTE_TO_BISHOP;
-					else throw TraductusException("Unexpected symbols after UCI move not matching promotion symbols: " + moveStr.substr(4));
-				}
-
-				if (srcPiece.type == PieceType::KING && abs(move.from.x - move.to.x) > 1)
-				{
-					if (moveStr == "e1g1") move.type = MoveType::WHITE_KINGSIDE_CASTLE;
-					else if (moveStr == "e1c1") move.type = MoveType::WHITE_QUEENSIDE_CASTLE;
-					else if (moveStr == "e8g8") move.type = MoveType::BLACK_KINGSIDE_CASTLE;
-					else if (moveStr == "e8c8") move.type = MoveType::BLACK_QUEENSIDE_CASTLE;
-					else throw TraductusException("UCI wrong castling: " + moveStr);
-				}
-
+				Move move = Move::fromUCI(moveStr, gameState);
 				MoveResult result = gameState.tryCommitMove(move);
 				if (!result.applied) throw TraductusException((std::stringstream() << "UCI illegal move: " << moveStr << " at position " << moveCounter << ": " << StringifyEnum(result.checkStatus)).str());
 				gameState.updateStatus();
@@ -155,14 +133,21 @@ void UCI()
 
 				std::string name = line.substr(namePos + 5, valuePos - namePos - 6);
 				std::string value = line.substr(valuePos + 6);
-				if (name.empty()) { std::cout << "setoption: name empty"; return; };
-				if (value.empty()) { std::cout << "setoption: value empty"; return; };
-				if (name == "SyzygyPath")
+				if (name.empty()) { std::cout << "setoption: name empty\n"; return; };
+				if (value.empty()) { std::cout << "setoption: value empty\n"; return; };
+				if (name == "Null Move Pruning")
+				{
+					if (value == "0" || value == "false") globals.nullMovePruningAllowed = false;
+					else if (value == "1" || value == "true") globals.nullMovePruningAllowed = true;
+					else { std::cout << "setoption: cannot parse " << value << " as bool.\n"; return; }
+					std::cout << "info string Null move pruning " << (globals.nullMovePruningAllowed ? "enabled" : "disabled") << "\n";
+				}
+				else if (name == "SyzygyPath")
 				{
 					if (!tb_init(value.c_str()) || TB_LARGEST < 3) std::cout << "info string Failed to load tablebases from path " << value << "\n";
 					else std::cout << "info string Successfully loaded " << TB_LARGEST << "-man tablebases.\n";
 				}
-				if (name == "Hash")
+				else if (name == "Hash")
 				{
 					uint64_t hashMiB = 0;
 					std::stringstream sx(value);
@@ -170,12 +155,12 @@ void UCI()
 					{
 						if (hashMiB >= 1)
 						{
-							Globals::transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
+							globals.transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
 							std::cout << "info string Successfully resized hash table to " << hashMiB << " MiB\n";
 						}
 						else
 						{
-							Globals::transpositionTable.resizeToMemoryAllowance(1 * 1048576);
+							globals.transpositionTable.resizeToMemoryAllowance(1 * 1048576);
 							std::cout << "info string Too small hash table input size, instead resizing to " << 1 << " MiB\n";
 						}
 					}
@@ -335,10 +320,12 @@ void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t 
 	}
 }
 #endif
+
+Globals globals;
 int main(int argc, char** argv)
 {
+	globals.init();
 	std::cout << "Traductus Chess engine.\n";
-	Globals::init();
 	Sentinel tablebaseNannyDontRemoveMe;
 	bool tablebaseLoaded = [&]()
 	{
@@ -396,7 +383,7 @@ int main(int argc, char** argv)
 		int w = 1080, h = 1080;
 		SDL_CreateWindowAndRenderer("Traductus the Chess Engine", w, h, 0, &wnd, &rend);
 		SDL_SetRenderVSync(rend, 1);
-		Globals::initGUI(rend);
+		globals.initGUI(rend);
 		SDL_SetRenderDrawBlendMode(rend, SDL_BLENDMODE_BLEND);
 
 		std::optional<GUI_Game> guiGameInProgress = GUI_Game(rend, w, h);

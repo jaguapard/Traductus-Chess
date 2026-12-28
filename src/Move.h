@@ -9,6 +9,7 @@ class GameState;
 enum class MoveType
 {
 	MOVE_TO_SQUARE, //simple move to square and capture an enemy piece located there
+	EN_PASSANT_CAPTURE, //en passant capture move
 	WHITE_KINGSIDE_CASTLE,
 	BLACK_KINGSIDE_CASTLE,
 	WHITE_QUEENSIDE_CASTLE,
@@ -33,9 +34,10 @@ struct Move
 	std::optional<PieceType> getPromotionTarget() const;
 	bool isCastlingMove() const;
 	bool isMotionMove() const; //returns true if this move moves a piece from one square to another (i.e. not castling and not null moves). If this returns false, from and to squares are garbage values
+	bool isPromotionMove() const;
 
 	std::string toUCI() const;
-	static Move fromUCI(const std::string& uci, const GameState& gs);
+	static Move fromUCI(const std::string& uci, GameState& gs);
 
 	Square getFrom() const;
 	Move& setFrom(Square s);
@@ -50,5 +52,7 @@ private:
 	uint16_t _from : 6, _to : 6, _type : 4; //bits 0..5 store source square index, 6..11 target square index, 12..15 type 
 };
 
-constexpr size_t MAX_MOVES = 218;
-typedef PreallocatedArray<Move, MAX_MOVES> MoveList; //should probably fit all legal moves in classical, right?
+constexpr size_t MAX_LEGAL_MOVES = 218; //max moves in classical
+constexpr size_t MAX_PSEUDOLEGAL_MOVES = 332; //max pseudolegal moves in classical: 9 queens*28 + 2 rooks*14 + 2 bishops*14 + 2 knights*8 + king*8
+typedef PreallocatedArray<Move, MAX_LEGAL_MOVES> MoveList; //should probably fit all legal moves in classical, right?
+typedef PreallocatedArray<Move, MAX_PSEUDOLEGAL_MOVES> PseudoMoveList;

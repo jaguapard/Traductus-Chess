@@ -10,25 +10,30 @@
 template<Direction D>
 uint64_t scanRay(uint64_t ind, uint64_t allies, uint64_t enemies, const Board& board)
 {
-	uint64_t ray = Globals::directionRaysByOrigin[ind][size_t(D)];
+	using enum Direction;
+	uint64_t ray;
+	if constexpr (D == WHITE_PAWN_FORWARD) ray = globals.whitePawnMoves[ind];
+	else if constexpr (D == BLACK_PAWN_FORWARD) ray = globals.blackPawnMoves[ind];
+	else ray = globals.directionRaysByOrigin[ind][size_t(D)];
+
 	uint64_t notEmpty = board.white | board.black;
 	uint64_t occludersMask = ray & notEmpty;
 	if (!occludersMask) return ray;
 
 	//TODO: lzcnt/tzcnt return 64 for all zeroes, and shifting by that is UB (in fact, it breaks on my system by rejecting paths that are correct). 
 	//Thus, branches for now. Think about ways of removing branches
-	using enum Direction;
+
 	uint64_t firstOccluderInd; //index of first occluder on the path, does not differentiate teams
 	uint64_t pathable; //mask indicating pathable squares (1 for steps before first occluder, 0 after)
 	//tzcnt and lzcnt basically scan the board in different directions, thus, the order defines first occluder index and what counts as "before first occluder"
-	if constexpr (D == LEFT || D == UP || D == LEFT_UP || D == RIGHT_UP)
+	if constexpr (D == LEFT || D == UP || D == LEFT_UP || D == RIGHT_UP || D == WHITE_PAWN_FORWARD)
 	{
-		firstOccluderInd = 63 - _lzcnt_u64(occludersMask);
+		firstOccluderInd = 63 - std::countl_zero(occludersMask);
 		pathable = ray & ~((1ull << firstOccluderInd) - 1);
 	}
 	else
 	{
-		firstOccluderInd = _tzcnt_u64(occludersMask);
+		firstOccluderInd = std::countr_zero(occludersMask);
 		uint64_t shiftMsk = 1ull << firstOccluderInd; //since shift by variable 64 is UB, an occluder at 63 (h1) would break naive 1ull<<(firstOccluderInd+1))
 		pathable = ray & ((shiftMsk << 1) - 1);
 	}
@@ -50,13 +55,13 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 
 	white.kingBit = gs.st.board.kings & gs.st.board.white;
 	black.kingBit = gs.st.board.kings & gs.st.board.black;
-	white.kingIndex = _tzcnt_u64(white.kingBit);
-	black.kingIndex = _tzcnt_u64(black.kingBit);
+	white.kingIndex = std::countr_zero(white.kingBit);
+	black.kingIndex = std::countr_zero(black.kingBit);
 
-	white.pawnMoves = Globals::whitePawnMoves.data();
-	black.pawnMoves = Globals::blackPawnMoves.data();
-	white.pawnCaptures = Globals::whitePawnCaptures.data();
-	black.pawnCaptures = Globals::blackPawnCaptures.data();
+	white.pawnMoves = globals.whitePawnMoves.data();
+	black.pawnMoves = globals.blackPawnMoves.data();
+	white.pawnCaptures = globals.whitePawnCaptures.data();
+	black.pawnCaptures = globals.blackPawnCaptures.data();
 
 	white.kings = gs.st.board.kings & gs.st.board.white;
 	white.queens = gs.st.board.queens & gs.st.board.white;
@@ -85,7 +90,7 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 	auto commit_moves = [&](uint64_t moves, uint64_t pieceInd, bool promotions = false) {
 		while (moves)
 		{
-			uint64_t pathDstInd = _tzcnt_u64(moves);
+			uint64_t pathDstInd = std::countr_zero(moves);
 			if (!promotions) legalMoves.push_back({ Square(pieceInd),Square(pathDstInd), MoveType::MOVE_TO_SQUARE });
 			else
 			{
@@ -116,10 +121,10 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 
 		while (pieces)
 		{
-			uint64_t ind = _tzcnt_u64(pieces);
+			uint64_t ind = std::countr_zero(pieces);
 			uint64_t moves = 0;
-			if constexpr (type == PieceType::KNIGHT) moves = Globals::knightMoves[ind];
-			if constexpr (type == PieceType::KING) moves = Globals::kingMoves[ind];
+			if constexpr (type == PieceType::KNIGHT) moves = globals.knightMoves[ind];
+			if constexpr (type == PieceType::KING) moves = globals.kingMoves[ind];
 			if constexpr (type == PieceType::ROOK || type == PieceType::QUEEN) moves |= getSquaresAttackedByRookAt(ind, ourTeam.allies, gs.st.board);
 			if constexpr (type == PieceType::BISHOP || type == PieceType::QUEEN) moves |= getSquaresAttackedByBishopAt(ind, ourTeam.allies, gs.st.board);
 			if constexpr (type == PieceType::PAWN) moves = ourTeam.pawnCaptures[ind]; //since the further code records it to attacked squares, put only captures here
@@ -132,14 +137,15 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				if constexpr (type == PieceType::PAWN)
 				{
 					uint64_t captures = moves & ourTeam.enemies & ~gs.st.board.kings;
-					uint64_t scanResult = scanRay<team == Team::WHITE ? UP : DOWN>(ind, ourTeam.allies, ourTeam.enemies, gs.st.board);
+					uint64_t scanResult = scanRay<team == Team::WHITE ? WHITE_PAWN_FORWARD : BLACK_PAWN_FORWARD>(ind, ourTeam.allies, ourTeam.enemies, gs.st.board);
 					uint64_t nonCaptures = scanResult & empty & ourTeam.pawnMoves[ind];
+					uint64_t enpassantIndex = std::countr_zero(gs.st.enpassant);
 					uint64_t enpassant = gs.st.enpassant & ourTeam.pawnCaptures[ind];
 
 					bool promo = (teamedType == WHITE_PAWN && ind >= 8 && ind < 16) || (teamedType == BLACK_PAWN && ind >= 48 && ind < 56);
 					commit_moves(captures, ind, promo);
 					commit_moves(nonCaptures, ind, promo);
-					commit_moves(enpassant, ind);
+					if (enpassant) legalMoves.push_back(Move(ind, enpassantIndex, EN_PASSANT_CAPTURE));
 				}
 				else commit_moves(moves & ~ourTeam.allies & ~gs.st.board.kings, ind);
 			}
@@ -175,17 +181,37 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 		opts2.makeLegalMoveList = false;
 		opts2.skipPinChecks = true;
 		bool savedWhitesTurn = gs.st.whitesTurn;
+		//uint64_t squaresAttackedByEnemies = savedWhitesTurn ? black.attackedSquares : white.attackedSquares;
+		uint64_t safeSquares = ~(savedWhitesTurn ? black.attackedSquares : white.attackedSquares); //FIXME: not exactly, enemies defended by other enemies still considered safe here, should fix!
+		uint64_t checkerCount = std::popcount(savedWhitesTurn ? white.checkers : black.checkers);
+		//uint64_t checkers = savedWhitesTurn ? white.checkers : black.checkers;
 		for (int i = 0; i < legalMoves.size(); ++i)
 		{
-			Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
-			uint64_t kingIndex = _tzcnt_u64(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
-			if (isSquareAttacked(kingIndex, savedWhitesTurn, modBoard))
+			bool skipDueToQuietness = [&](Move m) {
+				if (!opts.skipQuietMoves) return false;
+				if (m.isCastlingMove()) return true;
+				if (m.isPromotionMove()) return false;
+				if ((1ull << m.to.toIndex()) & teamToMoveInfo.enemies) return false; //normal capture
+				if (m.type == EN_PASSANT_CAPTURE) return false;
+				return true;
+				}(legalMoves[i]);
+
+			bool legal;
+			if (!hasAnyLegalMoves || !skipDueToQuietness)
+			{
+				Board modBoard = gs.makeMoveBoardMotionOnly(legalMoves[i]);
+				uint64_t kingIndex = std::countr_zero(modBoard.kings & (savedWhitesTurn ? modBoard.white : modBoard.black));
+				legal = !isSquareAttacked(kingIndex, savedWhitesTurn, modBoard);
+				hasAnyLegalMoves |= legal;
+			}
+			if (skipDueToQuietness || !legal)
 			{
 				legalMoves[i--] = legalMoves.back();
 				legalMoves.pop_back();
 			}
 		}
 
+		size_t sizeBeforeCastles = legalMoves.size();
 		//the castlings already include legality checking, so they bypass the normal filtering loop
 		if (gs.st.whitesTurn)
 		{
@@ -217,6 +243,13 @@ DerivedData::DerivedData(GameState& gs, DeriveOptions opts)
 				if (!(notEmpty & emptyCheck) && !(opponentTeamInfo.attackedSquares & checkCheck)) legalMoves.push_back(Move({}, {}, MoveType::BLACK_QUEENSIDE_CASTLE));
 			}
 		}
+		if (opts.skipQuietMoves)
+		{
+			if (sizeBeforeCastles < legalMoves.size()) {
+				hasAnyLegalMoves = true;
+				legalMoves.resize(sizeBeforeCastles); //castlings are considered quiet, so remove them if skipping quiet moves
+			}
+		}
 	}
 
 	//TODO: maybe can put game status update here too?
@@ -229,16 +262,16 @@ bool isSquareAttacked(uint64_t sqInd, bool forWhite, const Board& board)
 	//If a square is attacked by knight/king, then knight/king at this square can also attack the attacker
 	uint64_t enemies = forWhite ? board.black : board.white;
 	uint64_t allies = forWhite ? board.white : board.black;
-	if (board.knights & enemies & Globals::knightMoves[sqInd]) return true;
-	if (board.kings & enemies & Globals::kingMoves[sqInd]) return true;
+	if (board.knights & enemies & globals.knightMoves[sqInd]) return true;
+	if (board.kings & enemies & globals.kingMoves[sqInd]) return true;
 
 	//Same for sliders. If enemy slider is attacked by us, then we are also attacked
 	uint64_t sqBit = 1ull << sqInd;
 	if (getSquaresAttackedByBishopAt(sqInd, allies, board) & enemies & (board.bishops | board.queens)) return true;
 	if (getSquaresAttackedByRookAt(sqInd, allies, board) & enemies & (board.rooks | board.queens)) return true;
 
-	if (forWhite) return Globals::whitePawnCaptures[sqInd] & enemies & board.pawns; //TODO: is this correct?
-	else return Globals::blackPawnCaptures[sqInd] & enemies & board.pawns;
+	if (forWhite) return globals.whitePawnCaptures[sqInd] & enemies & board.pawns; //TODO: is this correct?
+	else return globals.blackPawnCaptures[sqInd] & enemies & board.pawns;
 	return false;
 }
 
@@ -246,7 +279,7 @@ bool isPseudoLegalMoveFullyLegal(Move move, GameState& gs)
 {
 	Board modBoard = gs.makeMoveBoardMotionOnly(move);
 	bool whitesTurn = gs.st.whitesTurn;
-	uint64_t kingIndex = _tzcnt_u64(modBoard.kings & (whitesTurn ? modBoard.white : modBoard.black));
+	uint64_t kingIndex = std::countr_zero(modBoard.kings & (whitesTurn ? modBoard.white : modBoard.black));
 	return !isSquareAttacked(kingIndex, whitesTurn, modBoard);
 }
 
@@ -255,18 +288,18 @@ void getAttackedSquares(const Board& board, uint64_t* outWhite, uint64_t* outBla
 	if (outWhite)
 	{
 		*outWhite = 0;
-		for (uint64_t ind : BitRange(board.white & board.pawns)) *outWhite |= Globals::whitePawnCaptures[ind];
-		for (uint64_t ind : BitRange(board.white & board.knights)) *outWhite |= Globals::knightMoves[ind];
-		for (uint64_t ind : BitRange(board.white & board.kings)) *outWhite |= Globals::kingMoves[ind];
+		for (uint64_t ind : BitRange(board.white & board.pawns)) *outWhite |= globals.whitePawnCaptures[ind];
+		for (uint64_t ind : BitRange(board.white & board.knights)) *outWhite |= globals.knightMoves[ind];
+		for (uint64_t ind : BitRange(board.white & board.kings)) *outWhite |= globals.kingMoves[ind];
 		for (uint64_t ind : BitRange(board.white & (board.bishops | board.queens))) *outWhite |= getSquaresAttackedByBishopAt(ind, board.white, board);
 		for (uint64_t ind : BitRange(board.white & (board.rooks | board.queens))) *outWhite |= getSquaresAttackedByRookAt(ind, board.white, board);
 	}
 	if (outBlack)
 	{
 		*outBlack = 0;
-		for (uint64_t ind : BitRange(board.black& board.pawns)) *outBlack |= Globals::blackPawnCaptures[ind];
-		for (uint64_t ind : BitRange(board.black& board.knights)) *outBlack |= Globals::knightMoves[ind];
-		for (uint64_t ind : BitRange(board.black& board.kings)) *outBlack |= Globals::kingMoves[ind];
+		for (uint64_t ind : BitRange(board.black& board.pawns)) *outBlack |= globals.blackPawnCaptures[ind];
+		for (uint64_t ind : BitRange(board.black& board.knights)) *outBlack |= globals.knightMoves[ind];
+		for (uint64_t ind : BitRange(board.black& board.kings)) *outBlack |= globals.kingMoves[ind];
 		for (uint64_t ind : BitRange(board.black& (board.bishops | board.queens))) *outBlack |= getSquaresAttackedByBishopAt(ind, board.black, board);
 		for (uint64_t ind : BitRange(board.black& (board.rooks | board.queens))) *outBlack |= getSquaresAttackedByRookAt(ind, board.black, board);
 	}

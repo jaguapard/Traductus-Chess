@@ -1,11 +1,22 @@
 # Changelog
 
+## v0.6: Tiger (Dec 28, 2026)
+### Engine
+- Added Null move pruning and UCI option to enable/disable it
+- Replaced extensions on captures and promotions with quiescence search
+- Increased transposition table stored hash to 48 bits, up from 32 (this may provide more resistance to collisions, but lower bits of the hash are already in the bucket index, so the actual stored capacity had only increased from ~54-56 bits (for 4-16M entry table) to full 64 bits). This change doesn't increase TT entry size due to it using previously empty padding bytes.
+- Added a workaround for illegal move output: searches that returned moves illegal in root position are not committed to output
+- Some move generation optimizations resulting in ~2x NPS improvement. Other changes in search reduce searched node count, making depths 9-12 feasible
+
+### GUI
+- Engine's search now uses 5 sec soft/15 sec hard deadlines instead of fixed depth
+
 ## v0.5: Fox (Dec 18, 2026)
 
 ### Engine
 - Added transposition table, iterative deepening, time management, MVV-LVA heuristic, move ordering is now TT best move > promotions > checks > MVV-LVA > other moves
 - Added search extensions on checks, promotions and captures, limited to not go beyond ~+5 plies to base depth
-- Now outputs principial variation while searching
+- Now outputs principal variation while searching
 - Endgame tablebases are now polled not only at root nodes, but on all child nodes too (only WDL is polled for children)
 - Added ability to define limits for search: fixed depth, node budget, soft and hard time deadlines. These can be defined simultaneously and the first encountered limit will interrupt the search. Soft deadline will not start a next depth iteration if it expects the search to exceed it, hard deadline forcibly interrupts current search and returns the last finished iteration. If no limits are set, soft deadline of 10 sec and hard deadline of 30 sec will be used as fallback.
 - Evaluation function changed: buggy mobility bonus replaced by incentive for having more attacked squares, defending allies and attacking enemies
@@ -23,14 +34,13 @@
 - Added exam mode: now can run Stockfish and Traductus on identical positions, compare Stockfish's evaluations and WDL scores and note the differences to CSV. This is not meant to be used by users, but it isn't locked down. You will need to create `TRADUCTUS_EXAM_STOCKFISH_EXE_PATH` environment variable pointing to Stockfish exe for it to work
 - Added `NOGUI` and `UCI_ONLY` compile options (preprocessor macros disabling GUI and non-UCI parts), RelClang AVX2 UCI Only config
 - 3rd party library SDL3 is no longer required if project is compiled with no GUI
-- Candidate logic for release name proposed: animal names with more heavy animals representing stronger engine. Fixed ELO increase should correspond to fixed multiplier for animal's mass (like +400 ELO -> x2500 mass. The current release names can be considered somewhat fitting to exponential curve, but mass multiplier still needs tweaking).
 
 
 ## v0.4.2: Kestrel Reinvigorated (Dec 5, 2026)
 - Clang release config now works properly, allowing another ~1.4-1.5x speedup vs MSVC
 - Added RelClang AVX2 and AVX512 configs
 - Fixed wrong alpha update causing alpha-beta pruning being less effective than it could be
-- Each node now sorts it's legal moves by immediate evaluation, making better move ordering for alpha-beta pruning
+- Each node now sorts its legal moves by immediate evaluation, making better move ordering for alpha-beta pruning
 - UCI and GUI default depth increased to 6
 - Fixed derived data copying in game status update
 - Enabled multicore compilation in all configs
@@ -56,8 +66,6 @@ In total, all performance, compiler and pruning enhancements make the engine ~5x
 - Engine can now play as any team (T toggles the team) and be disabled mid-game (E)
 
 ## v0.3: Bee (Nov 16, 2026)
-
-Small, but hard-working and achieving decent results.
 ### Features
 #### General
 - Alpha-beta pruning, negamax, performance optimizations allowing depths 4 and 5 to be feasible.
@@ -96,5 +104,5 @@ Small, but hard-working and achieving decent results.
 - Fixed king sometimes moving illegally
 - Fixed crashing on UCI castling
 
-## v0.1: Newborn (Nov 8, 2026)
-Defenseless, but aspiring. Initial release, knows basic rules, can perform in UCI tournaments, performs primitive searches, plagued with crashes and outputting illegal moves.
+## v0.1.1: Newborn (Nov 8, 2026)
+Initial v0.1 release crashed when receiving castling move in UCI mode. v0.1.1 release fixes that bug. v0.1 is first initial release than knows basic rules and can participate in UCI tournaments, performs minimax search with simple 1/3/3.1/5/9 piece value counting evaluation function.

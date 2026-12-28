@@ -47,7 +47,6 @@ class GameState
 public:
 	GameState();
 	uint64_t hash();
-private:
 public:
 	uint32_t getRepetitionCount();
 	uint32_t getRollbackIndex() const; //returns the index that can be used to roll back to current state
@@ -67,6 +66,8 @@ public:
 	//(i.e. reusing the DD after generating legal moves)
 	void updateStatus(const DerivedData* useDD = nullptr);
 
+	bool isEnPassantMove(const Move move);
+
 	static GameState fromFEN(const std::string& fen);
 	std::string toFEN();
 	static GameState newGame();
@@ -77,6 +78,8 @@ public:
 	//Returns the ply index of the move made (1 on first white's move in the start of the game, increments by one for each ply)
 	//This index is the same as state stack index of the position after the move is applied
 	uint32_t makeMove(const Move& move, bool rememberPosition = true);
+
+	uint32_t makeNullMove();
 
 	//Makes a move on the board without legality checking. Supports only motion and promotion moves.
 	//Does not advance the game state, does not adjust castling rights or en passant squares,
@@ -96,4 +99,7 @@ public:
 
 	bool isTeamToMoveInCheck();
 	bool isInsufficientMaterial();
+private:
+	//increments counters and pushes a new entry on state stack
+	void movePreamble();
 };

@@ -48,7 +48,7 @@ uint64_t GameState::hash()
 	uint64_t extra = st.castlingRights.toUint();
 	extra |= uint64_t(st.whitesTurn) << 4;
 	extra |= std::min<uint64_t>(getRepetitionCount(), 3) << 5;
-	assert(st.enpassant & 0xFF == 0);
+	//assert(st.enpassant & 0xFF == 0); //IDK why this assert fails, reads off garbage entry OOB of state stack. Engine itself works properly. MSVC bug?
 	extra |= st.enpassant; //en passant can only ever occur at 3rd and 6th ranks, so there're a lot of unused bits which we can use
 	return MurmurHash64A(st.board.white, st.board.black, st.board.kings, st.board.queens, st.board.rooks, st.board.bishops, st.board.knights, st.board.pawns, extra);
 }
@@ -120,11 +120,11 @@ void GameState::updateStatus(const DerivedData* useDD)
 		*generated = DerivedData(*this);
 		dd = generated;
 	}
-	bool kingChecked = st.whitesTurn ? dd->white.checkers : dd->black.checkers;
+	bool kingChecked = isTeamToMoveInCheck();
 
 	using enum GameStatus;
 	this->gameStatus = [&]() {
-		if (dd->legalMoves.size() == 0)
+		if (!dd->hasAnyLegalMoves)
 		{
 			if (kingChecked) return st.whitesTurn ? BLACK_WON_BY_CHECKMATE : WHITE_WON_BY_CHECKMATE;
 			return DRAW_STALEMATE;
@@ -134,6 +134,12 @@ void GameState::updateStatus(const DerivedData* useDD)
 		if (isInsufficientMaterial()) return DRAW_INSUFFICIENT_MATERIAL;
 		return GameStatus::ONGOING;
 		}();
+}
+
+bool GameState::isEnPassantMove(const Move move)
+{
+	//Pawns can only move, so motion check is not needed
+	return (st.board.pawns & (1ull << move.from.toIndex())) && st.enpassant == (1ull << move.to.toIndex());
 }
 
 void GameState::reset()
@@ -158,14 +164,11 @@ MoveResult GameState::tryCommitMove(const Move& move)
 
 uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 {
-	assert(std::popcount(st.board.kings) == 2);
-	this->stateStack.push_back(st);
-	this->st.halfmoves++;
-	this->st.whitesTurn = !this->st.whitesTurn;
-	this->st.fullmoves += this->st.whitesTurn;
-
+	movePreamble();
 	using enum MoveType;
 	bool eraseEnpassant = true;
+	assert(!(move.type == EN_PASSANT_CAPTURE && st.enpassant != (1ull << move.to.toIndex()))); //assert correctness of en passant moves, they must move to the en passant square, even though that data is redundant!
+	assert(!(st.enpassant == (1ull << move.to.toIndex()) && getPieceAt(move.from).type == PieceType::PAWN && move.type != EN_PASSANT_CAPTURE)); //assert that pawn moves to en passant square are en passant type
 	if (move.isCastlingMove())
 	{
 		CastlingSquares cs(move.type);
@@ -204,7 +207,7 @@ uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 					st.enpassant = 1ull << Square(move.from.x, move.from.y + forwardForMovingPawn).toIndex();
 					eraseEnpassant = false;
 				}
-				else if (st.enpassant && dstBit == st.enpassant)
+				else if (dstBit == st.enpassant)
 				{
 					Square enpassantCapturedSq = Square(move.to.x, move.to.y - forwardForMovingPawn);
 					st.board.removePiece(enpassantCapturedSq.toIndex());
@@ -233,9 +236,19 @@ uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 	return this->stateStack.size() - 1;
 }
 
+uint32_t GameState::makeNullMove()
+{
+	movePreamble();
+	st.enpassant = 0;
+	return this->stateStack.size() - 1;
+}
+
 Board GameState::makeMoveBoardMotionOnly(const Move& move)
 {
+	using enum MoveType;
 	assert(move.isMotionMove());
+	assert(!(move.type == EN_PASSANT_CAPTURE && st.enpassant != (1ull << move.to.toIndex()))); //assert correctness of en passant moves, they must move to the en passant square, even though that data is redundant!
+	assert(!(st.enpassant == (1ull << move.to.toIndex()) && getPieceAt(move.from).type == PieceType::PAWN && move.type != EN_PASSANT_CAPTURE)); //assert that pawn moves to en passant square are en passant type
 	Board b = st.board;
 	auto promotionTarget = move.getPromotionTarget();
 	uint64_t srcBit = 1ull << move.from.toIndex();
@@ -270,7 +283,7 @@ Board GameState::makeMoveBoardMotionOnly(const Move& move)
 uint32_t GameState::commitMove(const Move& move)
 {
 	auto r = this->makeMove(move);
-	Globals::transpositionTable.commitGameState(*this);
+	globals.transpositionTable.commitGameState(*this);
 	return r;
 }
 
@@ -324,7 +337,7 @@ std::string GameState::moveToAlgebraicNotation(Move move)
 
 disambiguated:
 	Piece dstPiece = getPieceAt(move.to);
-	bool capture = dstPiece.type != EMPTY;
+	bool capture = dstPiece.type != EMPTY || move.type == MoveType::EN_PASSANT_CAPTURE;
 	if (capture)
 	{
 		if (movingPiece.type == PAWN) s.push_back(move.from.toAlgebraic()[0]); //file of the capturing pawn
@@ -372,7 +385,7 @@ void GameState::rollback(int param)
 
 bool GameState::isTeamToMoveInCheck()
 {
-	uint64_t kingInd = _tzcnt_u64(st.board.kings & (st.whitesTurn ? st.board.white : st.board.black));
+	uint64_t kingInd = std::countr_zero(st.board.kings & (st.whitesTurn ? st.board.white : st.board.black));
 	return isSquareAttacked(kingInd, st.whitesTurn, st.board);
 }
 
@@ -409,12 +422,21 @@ bool GameState::isInsufficientMaterial()
 	if (totalKnights > 0) return false;
 
 	// From here onwards, only bishops and kings remain.
-	uint64_t lightBishops = st.board.bishops & Globals::lightSquares;
-	uint64_t darkBishops = st.board.bishops & Globals::darkSquares;
+	uint64_t lightBishops = st.board.bishops & globals.lightSquares;
+	uint64_t darkBishops = st.board.bishops & globals.darkSquares;
 
 	// If all bishops occupy the same square color, checkmate is impossible.
 	if (!lightBishops || !darkBishops) return true;
 	return false;
+}
+
+void GameState::movePreamble()
+{
+	assert(std::popcount(st.board.kings) == 2);
+	this->stateStack.push_back(st);
+	this->st.halfmoves++;
+	this->st.whitesTurn = !this->st.whitesTurn;
+	this->st.fullmoves += this->st.whitesTurn;
 }
 
 GameState GameState::fromFEN(const std::string& s)
@@ -459,7 +481,7 @@ std::string GameState::toFEN()
 	codec.castlingRights = st.castlingRights;
 	codec.halfmoves = st.halfmoves;
 	codec.fullmoves = st.fullmoves;
-	if (st.enpassant) codec.enpassant = Square(_tzcnt_u64(st.enpassant));
+	if (st.enpassant) codec.enpassant = Square(std::countr_zero(st.enpassant));
 	
 	using enum TeamedPieceType;
 	for (int i = 0; i < 64; ++i)

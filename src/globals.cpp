@@ -21,13 +21,13 @@ void Globals::init()
 
 	uint64_t MiB = 1'048'576;
 	transpositionTable.resizeToMemoryAllowance(256 * MiB);
-	for (auto& it : Globals::kingMoves) it = 0;
-	for (auto& it : Globals::queenMoves) it = 0;
-	for (auto& it : Globals::rookMoves) it = 0;
-	for (auto& it : Globals::bishopMoves) it = 0;
-	for (auto& it : Globals::knightMoves) it = 0;
-	for (auto& it : Globals::blackPawnMoves) it = 0;
-	for (auto& it : Globals::whitePawnMoves) it = 0;
+	for (auto& it : globals.kingMoves) it = 0;
+	for (auto& it : globals.queenMoves) it = 0;
+	for (auto& it : globals.rookMoves) it = 0;
+	for (auto& it : globals.bishopMoves) it = 0;
+	for (auto& it : globals.knightMoves) it = 0;
+	for (auto& it : globals.blackPawnMoves) it = 0;
+	for (auto& it : globals.whitePawnMoves) it = 0;
 
 	for (Square from : Square::all_inBounds())
 	{

@@ -538,6 +538,8 @@
   <ItemGroup>
     <None Include="CHANGELOG.md" />
     <None Include="README.md" />
+    <None Include="release_naming.md" />
+    <None Include="Strength testing results.md" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\BitRange.h" />

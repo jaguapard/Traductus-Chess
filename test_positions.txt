@@ -4,3 +4,5 @@ white to move. King at index 28 is checked by queen at index 12. Bishop at 27 ca
 8/2r4p/7K/6P1/3b4/3k4/8/1R6 w - - 93 97 engine malfunction, second king gets lost somewhere
 
 position fen 8/2r4p/7K/6P1/3b4/3k4/8/1R6 w - - 93 97 moves b1d1 d3e4 d1e1 d4e3 h6h5 e4f4 e1e2
+
+kb6/p7/5p2/2RPpp2/2RK4/2BPP3/6B1/8 w - e6 0 1 white to move, forced en passant checkmate

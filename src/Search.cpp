@@ -175,7 +175,7 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 {
 	PreallocatedArray<MoveInfo, MAX_LEGAL_MOVES> orderedMoves;
 	uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
-	bool hasTTMove = ttHit && ttHit->bestMoveValid;
+	bool hasTTMove = ttHit && ttHit->bestMove.isValid();
 	for (auto& it : legalMoves)
 	{
 		MoveInfo info;
@@ -342,7 +342,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	if (remainingDepth > 0)
 	{
 		ttHit = globals.transpositionTable.get(stateHash);
-		if (ttHit && ttHit->bestMoveValid)
+		if (ttHit && ttHit->bestMove.isValid())
 		{
 			dd = DerivedData(gs);
 			if (!(dd->legalMoves.find(ttHit->bestMove))) ttHit = nullptr; //attempt to lessen hash collisions?
@@ -356,7 +356,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				switch (entry.bound)
 				{
 				case TTBound::EXACT:
-					if (entry.bestMoveValid)
+					if (entry.bestMove.isValid())
 					{
 						ret.eval = entry.eval;
 						ret.bestMove = entry.bestMove;
@@ -371,7 +371,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 					break;
 				}
 
-				if (alpha >= beta && entry.bestMoveValid)
+				if (alpha >= beta && entry.bestMove.isValid())
 				{
 					ret.eval = entry.eval;
 					ret.bestMove = entry.bestMove;
@@ -455,7 +455,6 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		TranspositionTableEntry entry;
 		entry.depth = remainingDepth;
 		entry.eval = ret.eval;
-		entry.bestMoveValid = 1;
 		entry.bestMove = ret.bestMove;
 		entry.pawnCount = std::popcount(gs.st.board.pawns);
 		entry.pieceCount = std::popcount(gs.st.board.white | gs.st.board.black);
@@ -493,7 +492,7 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 		const MoveList* filteredMoves = &dd.legalMoves;
 
 		TranspositionTableEntry* ttHit = globals.transpositionTable.get(gs.hash());
-		if (ttHit && ttHit->bestMoveValid)
+		if (ttHit && ttHit->bestMove.isValid())
 		{
 			if (!(dd.legalMoves.find(ttHit->bestMove))) ttHit = nullptr; //attempt to lessen hash collisions?
 		}

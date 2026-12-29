@@ -39,7 +39,7 @@ private:
 	struct SearchReturnChild
 	{
 		Evaluation eval;
-		Move bestMove;
+		Move bestMove = Move::invalidMove();
 		PV pv;
 	};
 

@@ -18,9 +18,9 @@ struct TranspositionTableEntry
 	friend class TranspositionTable;
 	uint8_t depth = 0;
 	TTBound bound;
-	uint16_t pieceCount : 6, pawnCount : 5, castlingRights : 4, bestMoveValid: 1;
+	uint16_t pieceCount : 6, pawnCount : 5, castlingRights : 4;
 	Evaluation eval;
-	Move bestMove;
+	Move bestMove = Move::invalidMove();
 	//uint16_t plyIndex;
 
 	bool isEmpty() const;

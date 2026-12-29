@@ -155,6 +155,11 @@ Move& Move::setType(MoveType m)
 	return *this;
 }
 
+bool Move::isValid() const
+{
+	return type != MoveType::INVALID_MOVE;
+}
+
 bool Move::operator==(const Move& other) const
 {
 	bool sameType = type == other.type;
@@ -167,4 +172,9 @@ bool Move::operator<(const Move& other) const
 	if (_type != other._type) return _type < other._type;
 	if (_from != other._from) return _from < other._from;
 	return _to < other._to;
+}
+
+Move Move::invalidMove()
+{
+	return Move(0, 0, MoveType::INVALID_MOVE);
 }

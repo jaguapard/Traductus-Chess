@@ -164,6 +164,7 @@ MoveResult GameState::tryCommitMove(const Move& move)
 
 uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 {
+	assert(move.isValid());
 	movePreamble();
 	using enum MoveType;
 	bool eraseEnpassant = true;
@@ -245,6 +246,7 @@ uint32_t GameState::makeNullMove()
 
 Board GameState::makeMoveBoardMotionOnly(const Move& move)
 {
+	assert(move.isValid());
 	using enum MoveType;
 	assert(move.isMotionMove());
 	assert(!(move.type == EN_PASSANT_CAPTURE && st.enpassant != (1ull << move.to.toIndex()))); //assert correctness of en passant moves, they must move to the en passant square, even though that data is redundant!

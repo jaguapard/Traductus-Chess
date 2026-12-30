@@ -2,7 +2,7 @@
 #include "GUI_Game.h"
 #include <iostream>
 #include "globals.h"
-#include "Search.h"
+#include "SearchManager.h"
 
 GUI_Game::GUI_Game(SDL_Renderer* rend, int w, int h)
 {
@@ -121,20 +121,22 @@ void GUI_Game::update()
 		else if (*engineDelay == 0)
 		{
 			engineDelay = std::nullopt;
-			SearchParams params;
+			SearchBudgets budgets;
 #ifdef NDEBUG
-			params.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-			params.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+			budgets.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+			budgets.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
 #else
-			params.maxDepth = 2;
+			budgets.maxDepth = 2;
 #endif
 
 			std::cout << "Engine thinking...\n";
-			SearchReturn search = Search(gameState).findBestMove(params);
+			auto search = SearchManager::beginNewSearch(gameState, budgets);
+			search->waitUntilDone();
 			//std::cout << " done in " << search.searchSeconds << " sec.\n";
 
-			std::cout << UCI::Serialize(search.uci) << "\n";
-			MoveResult result = gameState.tryCommitMove(search.bestmove);
+			SearchResults results = search->getResults();
+			std::cout << UCI::Serialize(results.uci) << "\n";
+			MoveResult result = gameState.tryCommitMove(results.bestmove);
 			if (!result.applied)
 			{
 				std::cerr << "Engine malfunction: chose illegal move: " << StringifyEnum(result.checkStatus) << "\n";
@@ -142,7 +144,7 @@ void GUI_Game::update()
 			}
 			else
 			{
-				this->appliedMoves.push_back(search.bestmove);
+				this->appliedMoves.push_back(results.bestmove);
 				this->postMove();
 			}
 		}

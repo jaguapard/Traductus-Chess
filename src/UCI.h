@@ -32,6 +32,7 @@ public:
 	void enter(); //enters the engine into UCI mode, processing commands. This mode cannot be exited once entered
 
 	static std::string Serialize(const std::deque<UCI_Line>& lines, bool dedupLines = true);
+	static void clearAllDedupTokens();
 private:
 	static inline std::unordered_set<uint64_t> seenTokens;
 };

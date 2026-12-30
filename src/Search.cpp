@@ -63,7 +63,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	nodesSearched = qnodes = tbHits = seldepth = 0;
 	firstChildFlagTaken = false;
 	this->params = inpParams;
-	UCI_Printer::clear();
+	UCI::clearAllDedupTokens();
 
 	if (!params.maxDepth && !params.softDeadline && !params.hardDeadline && !params.nodeBudget) //safeguard to prevent infinite search
 	{

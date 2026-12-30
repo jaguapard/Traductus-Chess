@@ -224,3 +224,8 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 	}
 	return ret;
 }
+
+void UCI::clearAllDedupTokens()
+{
+	seenTokens.clear();
+}

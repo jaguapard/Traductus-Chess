@@ -130,13 +130,12 @@ void GUI_Game::update()
 			params.maxDepth = 2;
 #endif
 
-			std::cout << "Engine thinking...";
+			std::cout << "Engine thinking...\n";
 			SearchReturn search = Search(gameState).findBestMove(params);
 			//std::cout << " done in " << search.searchSeconds << " sec.\n";
 
-			std::cout << UCI_Printer::serializeWithLineDedup(search.uci) << "\n";
-			if (search.uci.bestmove->from.inBounds()) std::cout << "Engine chose: " << StringifyEnum(gameState.getPieceAt(search.uci.bestmove->from).type) << " " << search.uci.bestmove->toUCI() << "\n";
-			MoveResult result = gameState.tryCommitMove(search.uci.bestmove.value());
+			std::cout << UCI::Serialize(search.uci) << "\n";
+			MoveResult result = gameState.tryCommitMove(search.bestmove);
 			if (!result.applied)
 			{
 				std::cerr << "Engine malfunction: chose illegal move: " << StringifyEnum(result.checkStatus) << "\n";
@@ -144,7 +143,7 @@ void GUI_Game::update()
 			}
 			else
 			{
-				this->appliedMoves.push_back(search.uci.bestmove.value());
+				this->appliedMoves.push_back(search.bestmove);
 				this->postMove();
 			}
 		}

@@ -124,14 +124,16 @@ void TranspositionTable::appendStatsToUCI(UCI_LineList& lineList, UCI_Line* hash
 		<< "Fetches: " << stats.fetchAttempts << ", " << stats.fetchHits << " hits (" << fetchHitRate << "%)";
 
 	std::string str = oss.str();
-	size_t pos = 0;
-	while (true)
+	bool stop = false;
+
+	size_t lineStart = 0;
+	while (lineStart < str.length())
 	{
-		size_t oldPos = pos;
-		pos = str.find('\n', oldPos);
-		bool ended = pos == str.npos;
-		lineList.emplace_back().kv["string"] = str.substr(oldPos, ended ? str.npos : pos - oldPos);
-		if (ended) break;
+		size_t lineEnd = str.find('\n', lineStart);
+		bool stop = lineEnd == str.npos;
+		lineList.emplace_back().kv["string"] = str.substr(lineStart, stop ? str.npos : lineEnd - lineStart);
+		if (stop) break;
+		lineStart = lineEnd + 1;
 	}
 }
 

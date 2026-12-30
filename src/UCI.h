@@ -33,5 +33,5 @@ public:
 
 	static std::string Serialize(const std::deque<UCI_Line>& lines, bool dedupLines = true);
 private:
-	static std::unordered_set<uint64_t> seenTokens;
+	static inline std::unordered_set<uint64_t> seenTokens;
 };

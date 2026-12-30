@@ -86,6 +86,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
 
+		ret.uci.emplace_back().kv["string"] = ""; //empty separator between neighboring searches
 		UCI_Line& uciLine = ret.uci.emplace_back();
 		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciLine);
 		globals.transpositionTable.resetStats();

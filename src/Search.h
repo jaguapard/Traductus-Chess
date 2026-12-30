@@ -47,6 +47,7 @@ public:
 
 	SearchBudgets getBudgets() const;
 	SearchResults getResults() const;
+	void waitUntilDone() const;
 	void setBudgets(const SearchBudgets& budgets);
 private:
 	//the search budgets may be changed by other thread (while pondering for instance), thus, all accesses to it need to go through the mutex. Ugly name to discourage use without that. Use getBudgets/setBudgets instead, that is mutex protected automatically

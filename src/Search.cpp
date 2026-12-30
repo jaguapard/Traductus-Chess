@@ -182,6 +182,20 @@ SearchResults Search::getResults() const
 	return __resultsUseMeWithMutex;
 }
 
+void Search::waitUntilDone() const
+{
+	while (true)
+	{
+		bool finished;
+		{
+			std::lock_guard lck(resultsMtx);
+			finished = __resultsUseMeWithMutex.finished;
+		}
+		if (finished) break;
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	}
+}
+
 void Search::setBudgets(const SearchBudgets& budgets)
 {
 	std::lock_guard lck(budgetsMtx);

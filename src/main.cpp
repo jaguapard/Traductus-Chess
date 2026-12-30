@@ -48,6 +48,7 @@ void UCI()
 		<< "option name Hash type spin default 256 min 1 max 33554432\n"
 		<< "option name SyzygyPath type string default <empty>\n"
 		<< "option name Null move pruning type check default true\n"
+		<< "option name Ponder type check default false\n"
 		<< "uciok\n";
 	std::cout << id.str() << "\n";
 	while (true)
@@ -136,41 +137,60 @@ void UCI()
 				std::string value = line.substr(valuePos + 6);
 				if (name.empty()) { std::cout << "setoption: name empty\n"; return; };
 				if (value.empty()) { std::cout << "setoption: value empty\n"; return; };
-				if (name == "Null Move Pruning")
+
+				static const std::array<std::string, 2> boolStr = { "disabled", "enabled" };
+				struct ParseException : std::runtime_error { using std::runtime_error::runtime_error;  };
+				auto parse_bool = [&]() {
+					if (value == "0" || value == "false") return false;
+					if (value == "1" || value == "true") return true;
+					throw ParseException("Cannot parse " + value + " as bool");
+					};
+
+				try
 				{
-					if (value == "0" || value == "false") globals.nullMovePruningAllowed = false;
-					else if (value == "1" || value == "true") globals.nullMovePruningAllowed = true;
-					else { std::cout << "setoption: cannot parse " << value << " as bool.\n"; return; }
-					std::cout << "info string Null move pruning " << (globals.nullMovePruningAllowed ? "enabled" : "disabled") << "\n";
-				}
-				else if (name == "SyzygyPath")
-				{
-					if (!tb_init(value.c_str()) || TB_LARGEST < 3) std::cout << "info string Failed to load tablebases from path " << value << "\n";
-					else std::cout << "info string Successfully loaded " << TB_LARGEST << "-man tablebases.\n";
-				}
-				else if (name == "Hash")
-				{
-					uint64_t hashMiB = 0;
-					std::stringstream sx(value);
-					if (sx >> hashMiB)
+					if (name == "Null Move Pruning")
 					{
-						if (hashMiB >= 1)
+						globals.nullMovePruningAllowed = parse_bool();
+						std::cout << "info string Null move pruning " << boolStr[globals.nullMovePruningAllowed] << "\n";
+					}
+					else if (name == "SyzygyPath")
+					{
+						if (!tb_init(value.c_str()) || TB_LARGEST < 3) std::cout << "info string Failed to load tablebases from path " << value << "\n";
+						else std::cout << "info string Successfully loaded " << TB_LARGEST << "-man tablebases.\n";
+					}
+					else if (name == "Ponder")
+					{
+						globals.ponderAllowed = parse_bool();
+						std::cout << "info string Ponder " << boolStr[globals.ponderAllowed] << "\n";
+					}
+					else if (name == "Hash")
+					{
+						uint64_t hashMiB = 0;
+						std::stringstream sx(value);
+						if (sx >> hashMiB)
 						{
-							globals.transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
-							std::cout << "info string Successfully resized hash table to " << hashMiB << " MiB\n";
+							if (hashMiB >= 1)
+							{
+								globals.transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
+								std::cout << "info string Successfully resized hash table to " << hashMiB << " MiB\n";
+							}
+							else
+							{
+								globals.transpositionTable.resizeToMemoryAllowance(1 * 1048576);
+								std::cout << "info string Too small hash table input size, instead resizing to " << 1 << " MiB\n";
+							}
 						}
 						else
 						{
-							globals.transpositionTable.resizeToMemoryAllowance(1 * 1048576);
-							std::cout << "info string Too small hash table input size, instead resizing to " << 1 << " MiB\n";
+							std::cout << "info string value had no integer, ignoring setoption\n";
 						}
 					}
-					else
-					{
-						std::cout << "info string value had no integer, ignoring setoption\n";
-					}
+					else std::cout << "Unsupported option: " << name << "\n";
 				}
-				else std::cout << "Unsupported option: " << name << "\n";
+				catch (const ParseException& e)
+				{
+					std::cout << e.what() << "\n";
+				}
 			}();
 		}
 		else if (cmd == "quit") return;

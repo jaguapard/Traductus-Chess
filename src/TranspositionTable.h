@@ -2,7 +2,6 @@
 #include "Move.h"
 #include <memory>
 #include "FEN_Codec.h"
-#include "UCI_Codec.h"
 #include "Evaluation.h"
 #include "UCI.h"
 

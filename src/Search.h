@@ -1,6 +1,5 @@
 #pragma once
 #include "Move.h"
-#include "UCI_Codec.h"
 #include "UCI.h"
 #include "PreallocatedArray.h"
 #include "PV.h"

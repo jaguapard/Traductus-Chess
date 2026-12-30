@@ -33,9 +33,7 @@
 #include "GUI_Game.h"
 
 #include "Process.h"
-#include "UCI_Codec.h"
 #include "Search.h"
-#include "UCI_Printer.h"
 #include "../lib/stockfish_nnue_probe/probe.h"
 #include "UCI.h"
 

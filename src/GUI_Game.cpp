@@ -3,7 +3,6 @@
 #include <iostream>
 #include "globals.h"
 #include "Search.h"
-#include "UCI_Printer.h"
 
 GUI_Game::GUI_Game(SDL_Renderer* rend, int w, int h)
 {

@@ -4,7 +4,6 @@
 #include "TraductusException.h"
 #include "Search.h"
 #include "globals.h"
-#include "UCI_Printer.h"
 #include <tbprobe.h>
 
 void UCI::enter()

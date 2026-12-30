@@ -9,7 +9,6 @@
 #include <unordered_set>
 #include <set>
 #include <algorithm>
-#include "UCI_Codec.h"
 
 #pragma warning(push)
 #pragma warning(disable : 6262) //"This function uses X bytes of stack, consider moving to heap"

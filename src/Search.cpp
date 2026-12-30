@@ -1,5 +1,4 @@
 #include "Search.h"
-#include "UCI_Codec.h"
 #include "globals.h"
 #include "GameState.h"
 #include <bit>
@@ -7,7 +6,6 @@
 #include <algorithm>
 #include <iostream>
 #include "TraductusException.h"
-#include "UCI_Printer.h"
 #include "BitRange.h"
 #include "../lib/stockfish_nnue_probe/probe.h"
 #include "UCI.h"

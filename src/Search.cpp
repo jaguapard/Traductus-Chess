@@ -62,8 +62,9 @@ void Search::findBestMove()
 	firstChildFlagTaken = false;
 	UCI::clearAllDedupTokens();
 
+	//DO NOT remove this scope. It is used to avoid stale budgets from being used in later search.
 	{
-		std::lock_guard lck(budgets.mtx);
+		SearchBudgets budgets = getBudgets();
 		if (!budgets.maxDepth && !budgets.softDeadline && !budgets.hardDeadline && !budgets.nodeBudget && !budgets.stopFlag) //safeguard to prevent infinite search
 		{
 			std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
@@ -72,6 +73,7 @@ void Search::findBestMove()
 		}
 
 		if (budgets.hardDeadline && budgets.softDeadline && *budgets.softDeadline >= *budgets.hardDeadline) throw TraductusException("Search: soft deadline should be earlier than hard deadline");
+		setBudgets(budgets);
 	}
 
 	auto searchStartTime = std::chrono::steady_clock::now();
@@ -138,14 +140,9 @@ void Search::findBestMove()
 			}
 
 			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it
-			std::optional<std::chrono::steady_clock::time_point> softDeadline;
-			uint64_t maxDepth = 0;
-			{
-				std::lock_guard lck(budgets.mtx);
-				softDeadline = budgets.softDeadline;
-				maxDepth = budgets.maxDepth;
-			}
-			if (softDeadline && timeHistory.size() >= 2)
+
+			SearchBudgets budgets = getBudgets();
+			if (budgets.softDeadline && timeHistory.size() >= 2)
 			{
 				double timeDeltaSec = timeHistory.back() - timeHistory[timeHistory.size() - 2];
 				uint64_t nodeDelta = nodeHistory.back() - nodeHistory[nodeHistory.size() - 2];
@@ -157,14 +154,26 @@ void Search::findBestMove()
 
 				results.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
 
-				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *softDeadline) break;
+				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *budgets.softDeadline) break;
 			}
 			
 			if (!finishedSearch) break;
-			if (maxDepth && i >= maxDepth) break;
+			if (budgets.maxDepth && i >= budgets.maxDepth) break;
 		}
 	}
 	//this->gs.rollback(preSearchPly); //not needed anymore, GS is owned //ensure proper game state, since exception may be thrown out of inner searches
+}
+
+SearchBudgets Search::getBudgets() const
+{
+	std::lock_guard lck(budgetsMtx);
+	return __budgetsDontAccessWithoutMutexLock;
+}
+
+void Search::setBudgets(const SearchBudgets& budgets)
+{
+	std::lock_guard lck(budgetsMtx);
+	__budgetsDontAccessWithoutMutexLock = budgets;
 }
 
 PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam)
@@ -222,7 +231,7 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 void Search::checkBudgets()
 {
 	if (nodesSearched % 1024) return;
-	std::lock_guard lck(budgets.mtx);
+	SearchBudgets budgets = getBudgets();
 	if ((budgets.nodeBudget && nodesSearched >= budgets.nodeBudget) || (budgets.hardDeadline && std::chrono::steady_clock::now() >= *budgets.hardDeadline) || (budgets.stopFlag && *budgets.stopFlag)) throw SearchInterruptedException();
 }
 

@@ -88,6 +88,10 @@ StateStackEntry& GameState::getTopStateStackEntry()
 {
 	return stateStack.back();
 }
+const StateStackEntry& GameState::getConstTopStateStackEntry() const
+{
+	return stateStack.back();
+}
 
 Piece GameState::getPieceAt(Square s) const
 {

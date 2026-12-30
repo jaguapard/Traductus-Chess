@@ -1,8 +1,33 @@
 #pragma once
+#include <deque>
+#include <map>
+#include <variant>
+#include "Move.h"
+#include <unordered_set>
+#include <cstdint>
 
+typedef std::deque<Move> UCI_PV_t;
+typedef std::variant<int64_t, Move, UCI_PV_t, std::string> UCI_Value;
+//typedef std::pair<std::string, UCI_Value> UCI_KV;
+
+class UCI;
+struct UCI_Line
+{
+	friend class UCI;
+	std::map<std::string, UCI_Value> kv;
+	//Ordered sequence of keys and values. Can't use maps, since duplicate keys are allowed (like many strings)
+	//std::deque<UCI_KV> kvs;
+
+private:
+	static inline std::atomic_uint64_t lastToken = 0; //to avoid printing same lines multiple times during searches. 
+	uint64_t token = lastToken++;
+};
 class UCI
 {
 public:
 	void enter(); //enters the engine into UCI mode, processing commands. This mode cannot be exited once entered
+
+	static std::string Serialize(const std::deque<UCI_Line>& lines, bool dedupLines = true);
 private:
+	static std::unordered_set<uint64_t> seenTokens;
 };

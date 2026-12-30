@@ -168,3 +168,57 @@ void UCI::enter()
 		else std::cout << "Unknown input ignored.\n";
 	}
 }
+
+std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
+{
+	std::stringstream ss, bestmove_ss;
+	//GameState gs = gsProvided;
+	std::deque<std::string> serializedLines;
+	for (const auto& line : lines)
+	{
+		if (dedupLines)
+		{
+			if (seenTokens.contains(line.token)) continue;
+			seenTokens.insert(line.token);
+		}
+		for (auto& [key, value] : line.kv)
+		{
+			if (key == "bestmove" || key == "ponder")
+			{
+				bestmove_ss << key << " " << std::get<Move>(value).toUCI() << " ";
+				continue;
+			}
+			ss << key << " ";
+			if (std::holds_alternative<int64_t>(value)) ss << std::get<int64_t>(value);
+			else if (std::holds_alternative<std::string>(value)) ss << std::get<std::string>(value);
+			else if (std::holds_alternative<Move>) ss << std::get<Move>(value).toUCI();
+			else if (std::holds_alternative<UCI_PV_t>)
+			{
+				const UCI_PV_t& pv = std::get<UCI_PV_t>(value);
+				for (size_t i = 0; i < pv.size(); ++i)
+					ss << pv[i].toUCI() << (i + 1 < pv.size() ? " " : "");
+			}
+			else throw TraductusException("Unexpected type in UCI line");
+			ss << " ";
+		}
+		serializedLines.push_back(ss.str());
+		ss.str("");
+	}
+
+	std::string bestmove_str = bestmove_ss.str();
+	if (!bestmove_str.empty()) serializedLines.push_back(bestmove_str);
+
+	std::string ret;
+	for (size_t i = 0; i < serializedLines.size(); ++i)
+	{
+		//first: clean garbage
+		auto& currSerializedLine = serializedLines[i];
+		while (!currSerializedLine.empty() && (currSerializedLine.back() == ' ' || currSerializedLine.back() == '\n')) currSerializedLine.pop_back();
+
+		//no best move line or it is empty
+		if (bestmove_str.empty()) ret += "info " + currSerializedLine;
+		else ret += currSerializedLine;
+		if (i < serializedLines.size() - 1) ret.push_back('\n');
+	}
+	return ret;
+}

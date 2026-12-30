@@ -3,6 +3,11 @@
 #include <thread>
 #include <mutex>
 
+#include "Search.h"
+#include "Move.h"
+#include <memory>
+#include <deque>
+
 struct SearchManagerMessage
 {
 	enum
@@ -12,13 +17,21 @@ struct SearchManagerMessage
 	} type;
 
 };
+
+struct SearchRecord
+{
+	Search search;
+	bool pondering = false;
+	bool stopFlag = false;
+	Move ponderMove;
+};
 class SearchManager
 {
 public:
-	SearchManager();
-	std::mutex mtx;
-	std::deque<SearchManagerMessage> mailbox;
+	static std::shared_ptr<Search> beginNewSearch(const GameState& gs, const SearchBudgets& budgets);
 private:
-	void routine();
-	std::thread thread;
+	static void routine();
+	static inline std::mutex mtx;
+	static inline std::thread worker = std::thread(&routine);
+	static inline std::deque<std::shared_ptr<Search>> pendingSearches;
 };

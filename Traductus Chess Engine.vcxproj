@@ -587,6 +587,7 @@
     <ClCompile Include="src\Move.cpp" />
     <ClCompile Include="src\PV.cpp" />
     <ClCompile Include="src\Search.cpp" />
+    <ClCompile Include="src\SearchManager.cpp" />
     <ClCompile Include="src\Square.cpp" />
     <ClCompile Include="src\TraductusException.cpp" />
     <ClCompile Include="src\TranspositionTable.cpp" />

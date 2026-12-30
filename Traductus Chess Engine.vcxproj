@@ -562,6 +562,7 @@
     <ClInclude Include="src\Square.h" />
     <ClInclude Include="src\TraductusException.h" />
     <ClInclude Include="src\TranspositionTable.h" />
+    <ClInclude Include="src\UCI.h" />
     <ClInclude Include="src\UCI_Codec.h" />
     <ClInclude Include="src\UCI_Printer.h" />
   </ItemGroup>
@@ -590,6 +591,7 @@
     <ClCompile Include="src\Square.cpp" />
     <ClCompile Include="src\TraductusException.cpp" />
     <ClCompile Include="src\TranspositionTable.cpp" />
+    <ClCompile Include="src\UCI.cpp" />
     <ClCompile Include="src\UCI_Codec.cpp" />
     <ClCompile Include="src\UCI_Printer.cpp" />
   </ItemGroup>

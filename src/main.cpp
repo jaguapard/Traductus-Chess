@@ -37,168 +37,8 @@
 #include "Search.h"
 #include "UCI_Printer.h"
 #include "../lib/stockfish_nnue_probe/probe.h"
+#include "UCI.h"
 
-void UCI()
-{
-	GameState gameState = GameState::newGame();
-	std::stringstream id;
-	id
-		<< "id name Traductus Chess v0.7\n"
-		<< "id author jaguapard\n\n"
-		<< "option name Hash type spin default 256 min 1 max 33554432\n"
-		<< "option name SyzygyPath type string default <empty>\n"
-		<< "option name Null move pruning type check default true\n"
-		<< "option name Ponder type check default false\n"
-		<< "option name Clear Hash type button\n"
-		<< "uciok\n";
-	std::cout << id.str() << "\n";
-	while (true)
-	{
-		std::string line, cmd;
-		std::stringstream lineStream;
-
-		std::getline(std::cin, line);
-		lineStream.str(line);
-		lineStream >> cmd;
-
-		if (cmd == "uci") std::cout << id.str();
-		else if (cmd == "isready") std::cout << "readyok\n";
-		else if (cmd == "Clear Hash") globals.transpositionTable.clear();
-		else if (cmd == "ucinewgame")
-		{
-			globals.transpositionTable.clear();
-			gameState.reset();
-		}
-		else if (cmd == "position")
-		{
-			size_t movesPos = line.find("moves ");
-			std::string initial = line.substr(9, movesPos);
-			std::stringstream followup;
-			if (movesPos != std::string::npos)
-			{
-				followup << line.substr(movesPos + 6);
-			}
-
-			if (initial.starts_with("startpos")) gameState.reset();
-			else if (initial.starts_with("fen")) gameState = GameState::fromFEN(initial.substr(4));
-			else throw TraductusException("Incorrect UCI initial position, no startpos or fen token found");
-
-			std::string moveStr;
-			int moveCounter = 0;
-			while (followup >> moveStr)
-			{
-				Move move = Move::fromUCI(moveStr, gameState);
-				MoveResult result = gameState.tryCommitMove(move);
-				if (!result.applied) throw TraductusException((std::stringstream() << "UCI illegal move: " << moveStr << " at position " << moveCounter << ": " << StringifyEnum(result.checkStatus)).str());
-				gameState.updateStatus();
-				moveCounter++;
-			}
-		}
-
-		else if (cmd == "go")
-		{
-			SearchParams params;
-			std::string token;
-			uint64_t wtime = 0, winc = 0, btime = 0, binc = 0;
-			while (lineStream >> token)
-			{
-				if (token == "depth") lineStream >> params.maxDepth;
-				else if (token == "wtime") lineStream >> wtime;
-				else if (token == "btime") lineStream >> btime;
-				else if (token == "winc") lineStream >> winc;
-				else if (token == "binc") lineStream >> binc;
-				else if (token == "nodes") lineStream >> params.nodeBudget;
-			}
-
-			uint64_t time = wtime, inc = winc;
-			if (!gameState.st.whitesTurn) { time = btime; inc = binc; };
-			if (time)
-			{
-				double timeSec = double(time) / 1e3;
-				double incSec = double(inc) / 1e3;
-				uint64_t softDeadlineNs = 1e9 * (timeSec / 10 + incSec / 2);
-				uint64_t hardDeadlineNs = 1e9 * (timeSec / 4 + incSec / 2);
-				auto now = std::chrono::steady_clock::now();
-				params.softDeadline = now + std::chrono::nanoseconds(softDeadlineNs);
-				params.hardDeadline = now + std::chrono::nanoseconds(hardDeadlineNs);
-			}
-
-			SearchReturn search = Search(gameState).findBestMove(params);
-			std::cout << UCI_Printer::serializeWithLineDedup(search.uci) << "\n";
-		}
-		else if (cmd == "setoption")
-		{
-			[&]() {
-				size_t namePos = line.find("name ");
-				size_t valuePos = line.find("value ");
-				if (namePos == std::string::npos) { std::cout << "setoption: name not found\n"; return; }
-				if (valuePos == std::string::npos) { std::cout << "setoption: value not found\n"; return; }
-				if (namePos > valuePos) { std::cout << "setoption: value comes before name,  this is not supported\n"; return; }
-
-				std::string name = line.substr(namePos + 5, valuePos - namePos - 6);
-				std::string value = line.substr(valuePos + 6);
-				if (name.empty()) { std::cout << "setoption: name empty\n"; return; };
-				if (value.empty()) { std::cout << "setoption: value empty\n"; return; };
-
-				static const std::array<std::string, 2> boolStr = { "disabled", "enabled" };
-				struct ParseException : std::runtime_error { using std::runtime_error::runtime_error;  };
-				auto parse_bool = [&]() {
-					if (value == "0" || value == "false") return false;
-					if (value == "1" || value == "true") return true;
-					throw ParseException("Cannot parse " + value + " as bool");
-					};
-
-				try
-				{
-					if (name == "Null Move Pruning")
-					{
-						globals.nullMovePruningAllowed = parse_bool();
-						std::cout << "info string Null move pruning " << boolStr[globals.nullMovePruningAllowed] << "\n";
-					}
-					else if (name == "SyzygyPath")
-					{
-						if (!tb_init(value.c_str()) || TB_LARGEST < 3) std::cout << "info string Failed to load tablebases from path " << value << "\n";
-						else std::cout << "info string Successfully loaded " << TB_LARGEST << "-man tablebases.\n";
-					}
-					else if (name == "Ponder")
-					{
-						globals.ponderAllowed = parse_bool();
-						std::cout << "info string Ponder " << boolStr[globals.ponderAllowed] << "\n";
-					}
-					else if (name == "Hash")
-					{
-						uint64_t hashMiB = 0;
-						std::stringstream sx(value);
-						if (sx >> hashMiB)
-						{
-							if (hashMiB >= 1)
-							{
-								globals.transpositionTable.resizeToMemoryAllowance(hashMiB * 1048576);
-								std::cout << "info string Successfully resized hash table to " << hashMiB << " MiB\n";
-							}
-							else
-							{
-								globals.transpositionTable.resizeToMemoryAllowance(1 * 1048576);
-								std::cout << "info string Too small hash table input size, instead resizing to " << 1 << " MiB\n";
-							}
-						}
-						else
-						{
-							std::cout << "info string value had no integer, ignoring setoption\n";
-						}
-					}
-					else std::cout << "Unsupported option: " << name << "\n";
-				}
-				catch (const ParseException& e)
-				{
-					std::cout << e.what() << "\n";
-				}
-			}();
-		}
-		else if (cmd == "quit") return;
-		else std::cout << "Unknown input ignored.\n";
-	}
-}
 
 struct Sentinel
 {
@@ -347,6 +187,7 @@ void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t 
 Globals globals;
 int main(int argc, char** argv)
 {
+	UCI uci;
 	std::cout << "Traductus Chess engine.\n";
 	//TODO: embed these into exe
 	const char* nnuePath = getenv("TRADUCTUS_NNUE_PATH");
@@ -373,7 +214,7 @@ int main(int argc, char** argv)
 	try
 	{
 #ifdef UCI_ONLY
-		UCI();
+		uci.enter();
 		return 0;
 #else
 
@@ -393,7 +234,7 @@ int main(int argc, char** argv)
 		}
 		if (line == "uci")
 		{
-			UCI();
+			uci.enter();
 			return 0;
 		}
 		if (line.starts_with("exam"))

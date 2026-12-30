@@ -101,9 +101,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 			uciLine.kv["depth"] = int64_t(depth);
 			uciLine.kv["seldepth"] = int64_t(seldepth);
 			uciLine.kv["qnodes"] = int64_t(qnodes);
-			std::optional<int> mateTurns = finishedSearch->eval.getMateTurns(gs.st.whitesTurn);
-			if (mateTurns) uciLine.kv["mate"] = int64_t(*mateTurns);
-			else uciLine.kv["cp"] = int64_t(finishedSearch->eval.valueFor(gs.st.whitesTurn) * 100);
+			uciLine.kv["eval"] = std::make_pair(finishedSearch->eval, gs.st.whitesTurn);
 
 			auto pv_arr = finishedSearch->pv.getMoves();
 			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());

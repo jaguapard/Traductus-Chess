@@ -6,9 +6,10 @@
 #include <unordered_set>
 #include <cstdint>
 #include <atomic>
+#include "Evaluation.h"
 
 typedef std::deque<Move> UCI_PV_t;
-typedef std::variant<int64_t, Move, UCI_PV_t, std::string> UCI_Value;
+typedef std::variant<int64_t, Move, UCI_PV_t, std::pair<Evaluation, bool>, std::string> UCI_Value;
 //typedef std::pair<std::string, UCI_Value> UCI_KV;
 
 class UCI;

@@ -190,10 +190,17 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 				bestmove_ss << key << " " << std::get<Move>(value).toUCI() << " ";
 				continue;
 			}
-			ss << key << " ";
+			if (key != "eval") ss << key << " ";
 			if (std::holds_alternative<int64_t>(value)) ss << std::get<int64_t>(value);
 			else if (std::holds_alternative<std::string>(value)) ss << std::get<std::string>(value);
 			else if (std::holds_alternative<Move>(value)) ss << std::get<Move>(value).toUCI();
+			else if (std::holds_alternative<std::pair<Evaluation, bool>>(value))
+			{
+				auto p = std::get<std::pair<Evaluation, bool>>(value);
+				std::optional<int> mateTurns = p.first.getMateTurns(p.second);
+				if (mateTurns) ss << "mate " << *mateTurns;
+				else ss << "cp " << int64_t(p.first.valueFor(p.second) * 100);
+			}
 			else if (std::holds_alternative<UCI_PV_t>(value))
 			{
 				const UCI_PV_t& pv = std::get<UCI_PV_t>(value);

@@ -42,6 +42,7 @@ public:
 		std::deque<UCI_Line> uci;
 		Move bestmove = Move::invalidMove();
 		Move ponder = Move::invalidMove();
+		bool finished = false;
 	} results;
 
 	SearchBudgets getBudgets() const;

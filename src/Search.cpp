@@ -161,6 +161,7 @@ void Search::findBestMove()
 			if (budgets.maxDepth && i >= budgets.maxDepth) break;
 		}
 	}
+	this->results.finished = true;
 	//this->gs.rollback(preSearchPly); //not needed anymore, GS is owned //ensure proper game state, since exception may be thrown out of inner searches
 }
 

@@ -85,9 +85,9 @@ void Search::findBestMove()
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
 
-		ret.uci.emplace_back().kv["string"] = ""; //empty separator between neighboring searches
-		UCI_Line& uciLine = ret.uci.emplace_back();
-		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciLine);
+		results.uci.emplace_back().kv["string"] = ""; //empty separator between neighboring searches
+		UCI_Line& uciLine = results.uci.emplace_back();
+		globals.transpositionTable.appendStatsToUCI(results.uci, &uciLine);
 		globals.transpositionTable.resetStats();
 		double searchSeconds = std::chrono::duration<double>(searchEndTime - searchStartTime).count();
 
@@ -107,11 +107,9 @@ void Search::findBestMove()
 			auto pv_arr = finishedSearch->pv.getMoves();
 			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());
 			
-			ret.bestmove = finishedSearch->bestMove;
+			results.bestmove = finishedSearch->bestMove;
 		}
-
-		std::cout << UCI::Serialize(ret.uci) << "\n";
-		};
+	};
 
 	int preSearchPly = gs.getRollbackIndex();
 	if (probeEndgameTablebases(childRet, true, 0))
@@ -124,7 +122,7 @@ void Search::findBestMove()
 	{
 		for (int i = 1; i < 256; ++i)
 		{
-			if (params.softDeadline && i > 1 && std::chrono::steady_clock::now() >= *params.softDeadline) break;
+			//if (params.softDeadline && i > 1 && std::chrono::steady_clock::now() >= *params.softDeadline) break;
 			this->baseDepth = i;
 			//Yes, maxDepth shouldn't be decremented, since we didn't perform any search in findBestMove yet. 
 			//This function only checks endgame tables, sets up initial search and manages the feedback to UCI/GUI
@@ -139,8 +137,15 @@ void Search::findBestMove()
 			{
 			}
 
-			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it 
-			if (params.softDeadline && timeHistory.size() >= 2)
+			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it
+			std::optional<std::chrono::steady_clock::time_point> softDeadline;
+			uint64_t maxDepth = 0;
+			{
+				std::lock_guard lck(budgets.mtx);
+				softDeadline = budgets.softDeadline;
+				maxDepth = budgets.maxDepth;
+			}
+			if (softDeadline && timeHistory.size() >= 2)
 			{
 				double timeDeltaSec = timeHistory.back() - timeHistory[timeHistory.size() - 2];
 				uint64_t nodeDelta = nodeHistory.back() - nodeHistory[nodeHistory.size() - 2];
@@ -150,18 +155,16 @@ void Search::findBestMove()
 				if (timeDeltaSec < 0.1) lastMult = double(nodeHistory.back()) / double(nodeHistory[nodeHistory.size() - 2]);
 				double expectedNextSearchFinishTime = timeDeltaSec * lastMult;
 
-				ret.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
+				results.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
 
-				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *params.softDeadline) break;
+				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *softDeadline) break;
 			}
 			
 			if (!finishedSearch) break;
-			if (params.maxDepth && i >= params.maxDepth) break;
+			if (maxDepth && i >= maxDepth) break;
 		}
 	}
-	this->gs.rollback(preSearchPly); //ensure proper game state, since exception may be thrown out of inner searches
-
-	return ret;
+	//this->gs.rollback(preSearchPly); //not needed anymore, GS is owned //ensure proper game state, since exception may be thrown out of inner searches
 }
 
 PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam)
@@ -615,8 +618,4 @@ bool Search::probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int c
 		out.eval = fathom_wdl_to_eval(TB_GET_WDL(tb_ret));
 		return true;
 	}
-}
-
-Search::Search(GameState& gameState) : gs(gameState)
-{
 }

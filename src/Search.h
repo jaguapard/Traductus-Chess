@@ -32,7 +32,7 @@ public:
 		uint64_t nodeBudget = 0;
 
 		//If not null, search will stop when the value pointed to becomes true
-		std::atomic_bool* stopFlag = nullptr;
+		bool* stopFlag = nullptr;
 
 		std::mutex mtx; //mutex for editing this struct by outside threads
 	} budgets;

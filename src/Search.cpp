@@ -112,7 +112,8 @@ void Search::findBestMove()
 			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());
 			
 			results.bestmove = finishedSearch->bestMove;
-			if (pv_arr.size() >= 2) results.ponder = pv_arr[1];
+			if (pv_arr.size() >= 2 && pv_arr[1].isValid()) results.ponder = pv_arr[1]; //TODO: check legality on advanced state?
+			else results.ponder = Move::invalidMove();
 		}
 	};
 

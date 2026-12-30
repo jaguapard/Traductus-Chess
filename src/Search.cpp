@@ -87,7 +87,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 		auto searchEndTime = std::chrono::steady_clock::now();
 
 		UCI_Line& uciLine = ret.uci.emplace_back();
-		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciInfoLine);
+		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciLine);
 		globals.transpositionTable.resetStats();
 		double searchSeconds = std::chrono::duration<double>(searchEndTime - searchStartTime).count();
 

@@ -23,6 +23,8 @@ private:
 	static inline std::atomic_uint64_t lastToken = 0; //to avoid printing same lines multiple times during searches. 
 	uint64_t token = lastToken++;
 };
+
+typedef std::deque<UCI_Line> UCI_LineList;
 class UCI
 {
 public:

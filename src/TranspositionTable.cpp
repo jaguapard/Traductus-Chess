@@ -106,14 +106,14 @@ std::string replaceAll(
 	return str;
 }
 
-void TranspositionTable::appendStatsToUCI(UCI_Codec& codec, UCI_InfoLine* hashfullOutput)
+void TranspositionTable::appendStatsToUCI(UCI_LineList& lineList, UCI_Line* hashfullOutput)
 {
 	Stats stats = getStats();
 
 	if (hashfullOutput)
 	{
 		double hashfull = double(stats.entries.occupied) / getBucketCount() * 1000;
-		hashfullOutput->hashfull = hashfull;
+		hashfullOutput->kv["hashfull"] = int64_t(hashfull);
 	}
 	std::ostringstream oss;
 	double fetchHitRate = double(stats.fetchHits) / stats.fetchAttempts * 100;
@@ -124,10 +124,15 @@ void TranspositionTable::appendStatsToUCI(UCI_Codec& codec, UCI_InfoLine* hashfu
 		<< "Fetches: " << stats.fetchAttempts << ", " << stats.fetchHits << " hits (" << fetchHitRate << "%)";
 
 	std::string str = oss.str();
-	str = "info string " + replaceAll(str, "\n", "\ninfo string ");
-	
-	UCI_Codec c(str);
-	for (auto& line : c.infoLines) codec.infoLines.push_back(line);
+	size_t pos = 0;
+	while (true)
+	{
+		size_t oldPos = pos;
+		pos = str.find('\n', oldPos);
+		bool ended = pos == str.npos;
+		lineList.emplace_back().kv["string"] = str.substr(oldPos, ended ? str.npos : pos - oldPos);
+		if (ended) break;
+	}
 }
 
 void TranspositionTable::commitGameState(GameState& gs)

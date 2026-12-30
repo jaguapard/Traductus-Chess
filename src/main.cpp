@@ -49,6 +49,7 @@ void UCI()
 		<< "option name SyzygyPath type string default <empty>\n"
 		<< "option name Null move pruning type check default true\n"
 		<< "option name Ponder type check default false\n"
+		<< "option name Clear Hash type button\n"
 		<< "uciok\n";
 	std::cout << id.str() << "\n";
 	while (true)
@@ -62,6 +63,7 @@ void UCI()
 
 		if (cmd == "uci") std::cout << id.str();
 		else if (cmd == "isready") std::cout << "readyok\n";
+		else if (cmd == "Clear Hash") globals.transpositionTable.clear();
 		else if (cmd == "ucinewgame")
 		{
 			globals.transpositionTable.clear();

@@ -5,6 +5,8 @@
 #include "PV.h"
 #include "Evaluation.h"
 #include <chrono>
+#include "GameState.h"
+#include <mutex>
 
 class GameState;
 struct DerivedData;
@@ -14,9 +16,9 @@ typedef PreallocatedArray<Move, 64> PV_array;
 class Search
 {
 public:
-	Search(GameState& gameState);
 	void findBestMove();
 
+	GameState gs;
 	struct {
 		//in plies. 0 means no depth limit (except hardcoded 255 plies)
 		uint32_t maxDepth = 0;
@@ -35,6 +37,7 @@ public:
 		std::mutex mtx; //mutex for editing this struct by outside threads
 	} budgets;
 
+	//this will be updated with new search results on each iteration finished
 	struct {
 		std::deque<UCI_Line> uci;
 		Move bestmove = Move::invalidMove();
@@ -84,11 +87,8 @@ private:
 	//Returns true on successfull probe. If probe fails (no endgame tablebases or position does not fit their requirements), nothing is modified and function returns false
 	//rootNode should only be true for the search's root node
 	bool probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int currDepth);
-	GameState& gs;
-	SearchParams params;
 
 	uint64_t nodesSearched, qnodes, tbHits;
 	bool firstChildFlagTaken;
 	int seldepth, baseDepth;
-	//UCI_Codec ucified;
 };

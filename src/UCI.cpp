@@ -186,6 +186,7 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 		{
 			if (key == "bestmove" || key == "ponder")
 			{
+				throw TraductusException("Got bestmove or ponder key in UCI line. This is unsupported, and bestmove and ponder serialization must be done on call site.");
 				bestmove_ss << key << " " << std::get<Move>(value).toUCI() << " ";
 				continue;
 			}

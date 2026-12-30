@@ -55,24 +55,25 @@ const std::array<float, 64> pawnMultBlack = []()
 		return ret;
 	}();
 
-SearchReturn Search::findBestMove(const SearchParams& inpParams)
+void Search::findBestMove()
 {
 	globals.transpositionTable.commitGameState(gs);
 	nodesSearched = qnodes = tbHits = seldepth = 0;
 	firstChildFlagTaken = false;
-	this->params = inpParams;
 	UCI::clearAllDedupTokens();
 
-	if (!params.maxDepth && !params.softDeadline && !params.hardDeadline && !params.nodeBudget && !params.stopFlag) //safeguard to prevent infinite search
 	{
-		std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
-		params.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-		params.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+		std::lock_guard lck(budgets.mtx);
+		if (!budgets.maxDepth && !budgets.softDeadline && !budgets.hardDeadline && !budgets.nodeBudget && !budgets.stopFlag) //safeguard to prevent infinite search
+		{
+			std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
+			budgets.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+			budgets.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+		}
+
+		if (budgets.hardDeadline && budgets.softDeadline && *budgets.softDeadline >= *budgets.hardDeadline) throw TraductusException("Search: soft deadline should be earlier than hard deadline");
 	}
 
-	if (params.hardDeadline && params.softDeadline && *params.softDeadline >= *params.hardDeadline) throw TraductusException("Search: soft deadline should be earlier than hard deadline");
-
-	SearchReturn ret;
 	auto searchStartTime = std::chrono::steady_clock::now();
 
 	SearchReturnChild childRet;

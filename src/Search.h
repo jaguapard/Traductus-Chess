@@ -8,7 +8,7 @@
 
 struct SearchParams
 {
-	//in plies. 0 means no depth limit
+	//in plies. 0 means no depth limit (except hardcoded 255 plies)
 	uint32_t maxDepth = 0;
 	//Soft and hard deadlines in nanoseconds since SDL initialization (SDL_GetTicksNS).
 	//nullopt means no time deadline.
@@ -18,6 +18,9 @@ struct SearchParams
 
 	//Maximum nodes that are allowed to be searched. 0 means no node limit.
 	uint64_t nodeBudget = 0;
+
+	//If not null, search will stop when the value pointed to becomes true
+	std::atomic_bool* stopFlag = nullptr;
 };
 
 struct SearchReturn

@@ -63,7 +63,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	this->params = inpParams;
 	UCI::clearAllDedupTokens();
 
-	if (!params.maxDepth && !params.softDeadline && !params.hardDeadline && !params.nodeBudget) //safeguard to prevent infinite search
+	if (!params.maxDepth && !params.softDeadline && !params.hardDeadline && !params.nodeBudget && !params.stopFlag) //safeguard to prevent infinite search
 	{
 		std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
 		params.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
@@ -218,7 +218,7 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 void Search::checkBudgets()
 {
 	if (nodesSearched % 1024) return;
-	if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline)) throw SearchInterruptedException();
+	if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline) || (params.stopFlag && *params.stopFlag)) throw SearchInterruptedException();
 }
 
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)

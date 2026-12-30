@@ -55,6 +55,7 @@ std::wstring extendAsciiStr(const std::string& s)
 	return ret;
 }
 
+#if 0
 #ifndef UCI_ONLY
 void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t engineDepth)
 {
@@ -183,6 +184,7 @@ void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t 
 	}
 }
 #endif
+#endif
 
 Globals globals;
 int main(int argc, char** argv)
@@ -237,6 +239,7 @@ int main(int argc, char** argv)
 			uci.enter();
 			return 0;
 		}
+		/*
 		if (line.starts_with("exam"))
 		{
 			std::stringstream ss(line.substr(4));
@@ -246,7 +249,7 @@ int main(int argc, char** argv)
 			if (workerId == -1) throw TraductusException("Worker ID for exam mode unspecified");
 			exam(runName, nodeBudget, workerId, engineDepth);
 			return 0;
-		}
+		}*/
 #endif //UCI_ONLY
 #ifndef NOGUI
 #ifndef UCI_ONLY

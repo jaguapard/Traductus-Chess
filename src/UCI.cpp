@@ -93,7 +93,9 @@ void UCI::enter()
 			}
 
 			SearchReturn search = Search(gameState).findBestMove(params);
-			std::cout << UCI_Printer::serializeWithLineDedup(search.uci) << "\n";
+			std::cout << "bestmove " << search.bestmove.toUCI();
+			if (search.ponder.isValid()) std::cout << " ponder " << search.ponder.toUCI();
+			std::cout << "\n";
 		}
 		else if (cmd == "setoption")
 		{
@@ -191,8 +193,8 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 			ss << key << " ";
 			if (std::holds_alternative<int64_t>(value)) ss << std::get<int64_t>(value);
 			else if (std::holds_alternative<std::string>(value)) ss << std::get<std::string>(value);
-			else if (std::holds_alternative<Move>) ss << std::get<Move>(value).toUCI();
-			else if (std::holds_alternative<UCI_PV_t>)
+			else if (std::holds_alternative<Move>(value)) ss << std::get<Move>(value).toUCI();
+			else if (std::holds_alternative<UCI_PV_t>(value))
 			{
 				const UCI_PV_t& pv = std::get<UCI_PV_t>(value);
 				for (size_t i = 0; i < pv.size(); ++i)

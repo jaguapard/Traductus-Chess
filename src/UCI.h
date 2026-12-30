@@ -5,6 +5,7 @@
 #include "Move.h"
 #include <unordered_set>
 #include <cstdint>
+#include <atomic>
 
 typedef std::deque<Move> UCI_PV_t;
 typedef std::variant<int64_t, Move, UCI_PV_t, std::string> UCI_Value;

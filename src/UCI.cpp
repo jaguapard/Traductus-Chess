@@ -5,6 +5,8 @@
 #include "SearchManager.h"
 #include "globals.h"
 #include <tbprobe.h>
+#include <memory>
+#include "GameState.h"
 
 void UCI::enter()
 {
@@ -20,6 +22,11 @@ void UCI::enter()
 		<< "option name Clear Hash type button\n"
 		<< "uciok\n";
 	std::cout << id.str() << "\n";
+
+	typedef std::pair<std::shared_ptr<Search>, Clock> ponder_t;
+	std::optional<ponder_t> ponderInProgress;
+	bool ponderStopFlag = false;
+	Clock prevClock;
 	while (true)
 	{
 		std::string line, cmd;
@@ -63,40 +70,68 @@ void UCI::enter()
 			}
 		}
 
-		else if (cmd == "go")
+		else if (cmd == "stop")
 		{
+			if (ponderInProgress)
+			{
+				ponderStopFlag = true;
+				ponderInProgress->first->waitUntilDone();
+				auto res = ponderInProgress->first->getResults();
+				std::cout << "bestmove " << res.bestmove.toUCI() << "\n";
+				ponderInProgress = std::nullopt;
+			}
+		}
+
+		else if (cmd == "ponderhit") //set time limits for ongoing search
+		{
+			if (!ponderInProgress) throw TraductusException("ponderhit command while no ponder search is running");
+			auto search = ponderInProgress->first;
 			SearchBudgets budgets;
-			std::string token;
-			uint64_t wtime = 0, winc = 0, btime = 0, binc = 0;
-			while (lineStream >> token)
-			{
-				if (token == "depth") lineStream >> budgets.maxDepth;
-				else if (token == "wtime") lineStream >> wtime;
-				else if (token == "btime") lineStream >> btime;
-				else if (token == "winc") lineStream >> winc;
-				else if (token == "binc") lineStream >> binc;
-				else if (token == "nodes") lineStream >> budgets.nodeBudget;
-			}
-
-			uint64_t time = wtime, inc = winc;
-			if (!gameState.st.whitesTurn) { time = btime; inc = binc; };
-			if (time)
-			{
-				double timeSec = double(time) / 1e3;
-				double incSec = double(inc) / 1e3;
-				uint64_t softDeadlineNs = 1e9 * (timeSec / 10 + incSec / 2);
-				uint64_t hardDeadlineNs = 1e9 * (timeSec / 4 + incSec / 2);
-				auto now = std::chrono::steady_clock::now();
-				budgets.softDeadline = now + std::chrono::nanoseconds(softDeadlineNs);
-				budgets.hardDeadline = now + std::chrono::nanoseconds(hardDeadlineNs);
-			}
-
-			auto search = SearchManager::beginNewSearch(gameState, budgets);
+			calculateDeadlines(budgets, ponderInProgress->second, gameState);
+			search->setBudgets(budgets);
 			search->waitUntilDone();
 			SearchResults results = search->getResults();
 			std::cout << "bestmove " << results.bestmove.toUCI();
 			if (results.ponder.isValid()) std::cout << " ponder " << results.ponder.toUCI();
 			std::cout << "\n";
+		}
+
+		else if (cmd == "go")
+		{
+			SearchBudgets budgets;
+			std::string token;
+			Clock currClock;
+			bool ponder = false;
+			while (lineStream >> token)
+			{
+				if (token == "depth") lineStream >> budgets.maxDepth;
+				else if (token == "wtime") lineStream >> currClock.wtime;
+				else if (token == "btime") lineStream >> currClock.btime;
+				else if (token == "winc") lineStream >> currClock.winc;
+				else if (token == "binc") lineStream >> currClock.binc;
+				else if (token == "nodes") lineStream >> budgets.nodeBudget;
+				else if (token == "ponder") ponder = true;
+			}
+
+			if (ponder)
+			{
+				ponderStopFlag = false;
+				SearchBudgets ponderBudgets;
+				ponderBudgets.stopFlag = &ponderStopFlag;
+				auto search = SearchManager::beginNewSearch(gameState, ponderBudgets);
+				ponderInProgress = std::make_pair(search, currClock);
+			}
+			else
+			{
+				prevClock = currClock;
+				calculateDeadlines(budgets, currClock, gameState);
+				auto search = SearchManager::beginNewSearch(gameState, budgets);
+				search->waitUntilDone();
+				SearchResults results = search->getResults();
+				std::cout << "bestmove " << results.bestmove.toUCI();
+				if (results.ponder.isValid()) std::cout << " ponder " << results.ponder.toUCI();
+				std::cout << "\n";
+			}
 		}
 		else if (cmd == "setoption")
 		{
@@ -237,4 +272,20 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 void UCI::clearAllDedupTokens()
 {
 	seenTokens.clear();
+}
+
+void UCI::calculateDeadlines(SearchBudgets& out, const Clock& clock, const GameState& gs)
+{
+	uint64_t time = clock.wtime, inc = clock.winc;
+	if (!gs.cst.whitesTurn) { time = clock.btime; inc = clock.binc; };
+	if (time)
+	{
+		double timeSec = double(time) / 1e3;
+		double incSec = double(inc) / 1e3;
+		uint64_t softDeadlineNs = 1e9 * (timeSec / 10 + incSec / 2);
+		uint64_t hardDeadlineNs = 1e9 * (timeSec / 4 + incSec / 2);
+		auto now = std::chrono::steady_clock::now();
+		out.softDeadline = now + std::chrono::nanoseconds(softDeadlineNs);
+		out.hardDeadline = now + std::chrono::nanoseconds(hardDeadlineNs);
+	}
 }

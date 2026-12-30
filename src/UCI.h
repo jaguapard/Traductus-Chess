@@ -13,6 +13,8 @@ typedef std::variant<int64_t, Move, UCI_PV_t, std::pair<Evaluation, bool>, std::
 //typedef std::pair<std::string, UCI_Value> UCI_KV;
 
 class UCI;
+class GameState;
+struct SearchBudgets;
 struct UCI_Line
 {
 	friend class UCI;
@@ -36,4 +38,10 @@ public:
 	static void clearAllDedupTokens();
 private:
 	static inline std::unordered_set<uint64_t> seenTokens;
+
+	struct Clock
+	{
+		uint64_t wtime = 0, btime = 0, winc = 0, binc = 0;
+	};
+	void calculateDeadlines(SearchBudgets& out, const Clock& clock, const GameState& gs);
 };

@@ -112,6 +112,7 @@ void Search::findBestMove()
 			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());
 			
 			results.bestmove = finishedSearch->bestMove;
+			if (pv_arr.size() >= 2) results.ponder = pv_arr[1];
 		}
 	};
 

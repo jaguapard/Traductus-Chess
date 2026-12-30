@@ -10,6 +10,7 @@
 #include "UCI_Printer.h"
 #include "BitRange.h"
 #include "../lib/stockfish_nnue_probe/probe.h"
+#include "UCI.h"
 
 struct SearchInterruptedException
 {
@@ -85,37 +86,33 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
 
-		UCI_InfoLine uciInfoLine;
+		UCI_Line& uciLine = ret.uci.emplace_back();
 		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciInfoLine);
 		globals.transpositionTable.resetStats();
 		double searchSeconds = std::chrono::duration<double>(searchEndTime - searchStartTime).count();
-		uciInfoLine.nodes = nodesSearched;
-		uciInfoLine.time = searchSeconds * 1000;
-		uciInfoLine.nps = nodesSearched / searchSeconds;
-		uciInfoLine.tbhits = tbHits;
+
+		uciLine.kv["nodes"] = int64_t(nodesSearched);
+		uciLine.kv["time"] = int64_t(searchSeconds * 1000);
+		uciLine.kv["nps"] = int64_t(nodesSearched / searchSeconds);
+		uciLine.kv["tbhits"] = int64_t(tbHits);
 		timeHistory.push_back(searchSeconds);
 		nodeHistory.push_back(nodesSearched);
 		if (finishedSearch)
 		{
-			//ret.endgameTablebaseHit = endgameTablebaseHit;
-			uciInfoLine.depth = depth;
-			uciInfoLine.mate = finishedSearch->eval.getMateTurns(gs.st.whitesTurn);
-			uciInfoLine.seldepth = seldepth;
-			uciInfoLine.qnodes = qnodes;
-			if (!uciInfoLine.mate) uciInfoLine.cp = finishedSearch->eval.valueFor(gs.st.whitesTurn) * 100;
+			uciLine.kv["depth"] = int64_t(depth);
+			uciLine.kv["seldepth"] = int64_t(seldepth);
+			uciLine.kv["qnodes"] = int64_t(qnodes);
+			std::optional<int> mateTurns = finishedSearch->eval.getMateTurns(gs.st.whitesTurn);
+			if (mateTurns) uciLine.kv["mate"] = int64_t(*mateTurns);
+			else uciLine.kv["cp"] = int64_t(finishedSearch->eval.valueFor(gs.st.whitesTurn) * 100);
 
-			for (const auto& it : finishedSearch->pv.getMoves()) uciInfoLine.pv.push_back(it);
-			ret.uci.bestmove = finishedSearch->bestMove;
+			auto pv_arr = finishedSearch->pv.getMoves();
+			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());
+			
+			ret.bestmove = finishedSearch->bestMove;
 		}
 
-		ret.uci.infoLines.emplace_back(uciInfoLine);
-		auto mv = ret.uci.bestmove;
-		auto ponder = ret.uci.ponder;
-		ret.uci.bestmove = ret.uci.ponder = std::nullopt; //avoid printing these mid-search to not break UCI
-
-		std::cout << UCI_Printer::serializeWithLineDedup(ret.uci) << "info string\n";
-		ret.uci.bestmove = mv;
-		ret.uci.ponder = ponder;
+		std::cout << UCI::Serialize(ret.uci) << "\n";
 		};
 
 	int preSearchPly = gs.getRollbackIndex();
@@ -155,9 +152,7 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 				if (timeDeltaSec < 0.1) lastMult = double(nodeHistory.back()) / double(nodeHistory[nodeHistory.size() - 2]);
 				double expectedNextSearchFinishTime = timeDeltaSec * lastMult;
 
-				UCI_InfoLine expectLine;
-				expectLine.string = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
-				ret.uci.infoLines.push_back(expectLine);
+				ret.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
 
 				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *params.softDeadline) break;
 			}

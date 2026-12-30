@@ -1,6 +1,7 @@
 #pragma once
 #include "Move.h"
 #include "UCI_Codec.h"
+#include "UCI.h"
 #include "PreallocatedArray.h"
 #include "PV.h"
 #include "Evaluation.h"
@@ -22,7 +23,9 @@ struct SearchParams
 
 struct SearchReturn
 {
-	UCI_Codec uci;
+	std::deque<UCI_Line> uci;
+	Move bestmove = Move::invalidMove();
+	Move ponder = Move::invalidMove();
 };
 
 class GameState;

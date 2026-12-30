@@ -18,6 +18,7 @@ struct UCI_Line
 	//Ordered sequence of keys and values. Can't use maps, since duplicate keys are allowed (like many strings)
 	//std::deque<UCI_KV> kvs;
 
+	//UCI_Line& set(const std::string& key, )
 private:
 	static inline std::atomic_uint64_t lastToken = 0; //to avoid printing same lines multiple times during searches. 
 	uint64_t token = lastToken++;

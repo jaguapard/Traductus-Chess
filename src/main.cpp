@@ -37,6 +37,7 @@
 #include "../lib/stockfish_nnue_probe/probe.h"
 #include "UCI.h"
 
+#include <thread>
 
 struct Sentinel
 {

@@ -87,6 +87,8 @@ void Search::findBestMove()
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
 
+		std::lock_guard lck(resultsMtx);
+		auto& results = __resultsUseMeWithMutex;
 		results.uci.emplace_back().kv["string"] = ""; //empty separator between neighboring searches
 		UCI_Line& uciLine = results.uci.emplace_back();
 		globals.transpositionTable.appendStatsToUCI(results.uci, &uciLine);
@@ -152,6 +154,8 @@ void Search::findBestMove()
 				if (timeDeltaSec < 0.1) lastMult = double(nodeHistory.back()) / double(nodeHistory[nodeHistory.size() - 2]);
 				double expectedNextSearchFinishTime = timeDeltaSec * lastMult;
 
+				std::lock_guard lck(resultsMtx);
+				auto& results = __resultsUseMeWithMutex;
 				results.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
 
 				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *budgets.softDeadline) break;
@@ -161,7 +165,8 @@ void Search::findBestMove()
 			if (budgets.maxDepth && i >= budgets.maxDepth) break;
 		}
 	}
-	this->results.finished = true;
+	std::lock_guard lck(resultsMtx);
+	this->__resultsUseMeWithMutex.finished = true;
 	//this->gs.rollback(preSearchPly); //not needed anymore, GS is owned //ensure proper game state, since exception may be thrown out of inner searches
 }
 
@@ -169,6 +174,12 @@ SearchBudgets Search::getBudgets() const
 {
 	std::lock_guard lck(budgetsMtx);
 	return __budgetsDontAccessWithoutMutexLock;
+}
+
+SearchResults Search::getResults() const
+{
+	std::lock_guard lck(resultsMtx);
+	return __resultsUseMeWithMutex;
 }
 
 void Search::setBudgets(const SearchBudgets& budgets)

@@ -30,6 +30,14 @@ struct SearchBudgets
 	bool* stopFlag = nullptr;
 };
 
+struct SearchResults
+{
+	std::deque<UCI_Line> uci;
+	Move bestmove = Move::invalidMove();
+	Move ponder = Move::invalidMove();
+	bool finished = false;
+};
+
 class Search
 {
 public:
@@ -37,20 +45,14 @@ public:
 
 	GameState gs;
 
-	//this will be updated with new search results on each iteration finished
-	struct {
-		std::deque<UCI_Line> uci;
-		Move bestmove = Move::invalidMove();
-		Move ponder = Move::invalidMove();
-		bool finished = false;
-	} results;
-
 	SearchBudgets getBudgets() const;
+	SearchResults getResults() const;
 	void setBudgets(const SearchBudgets& budgets);
 private:
 	//the search budgets may be changed by other thread (while pondering for instance), thus, all accesses to it need to go through the mutex. Ugly name to discourage use without that. Use getBudgets/setBudgets instead, that is mutex protected automatically
 	SearchBudgets __budgetsDontAccessWithoutMutexLock;
-	mutable std::mutex budgetsMtx;
+	SearchResults __resultsUseMeWithMutex;
+	mutable std::mutex budgetsMtx, resultsMtx;
 
 	struct SearchReturnChild
 	{

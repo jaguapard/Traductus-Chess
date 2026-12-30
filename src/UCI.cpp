@@ -2,7 +2,7 @@
 #include "GameState.h"
 #include <iostream>
 #include "TraductusException.h"
-#include "Search.h"
+#include "SearchManager.h"
 #include "globals.h"
 #include <tbprobe.h>
 
@@ -65,17 +65,17 @@ void UCI::enter()
 
 		else if (cmd == "go")
 		{
-			SearchParams params;
+			SearchBudgets budgets;
 			std::string token;
 			uint64_t wtime = 0, winc = 0, btime = 0, binc = 0;
 			while (lineStream >> token)
 			{
-				if (token == "depth") lineStream >> params.maxDepth;
+				if (token == "depth") lineStream >> budgets.maxDepth;
 				else if (token == "wtime") lineStream >> wtime;
 				else if (token == "btime") lineStream >> btime;
 				else if (token == "winc") lineStream >> winc;
 				else if (token == "binc") lineStream >> binc;
-				else if (token == "nodes") lineStream >> params.nodeBudget;
+				else if (token == "nodes") lineStream >> budgets.nodeBudget;
 			}
 
 			uint64_t time = wtime, inc = winc;
@@ -87,13 +87,15 @@ void UCI::enter()
 				uint64_t softDeadlineNs = 1e9 * (timeSec / 10 + incSec / 2);
 				uint64_t hardDeadlineNs = 1e9 * (timeSec / 4 + incSec / 2);
 				auto now = std::chrono::steady_clock::now();
-				params.softDeadline = now + std::chrono::nanoseconds(softDeadlineNs);
-				params.hardDeadline = now + std::chrono::nanoseconds(hardDeadlineNs);
+				budgets.softDeadline = now + std::chrono::nanoseconds(softDeadlineNs);
+				budgets.hardDeadline = now + std::chrono::nanoseconds(hardDeadlineNs);
 			}
 
-			SearchReturn search = Search(gameState).findBestMove(params);
-			std::cout << "bestmove " << search.bestmove.toUCI();
-			if (search.ponder.isValid()) std::cout << " ponder " << search.ponder.toUCI();
+			auto search = SearchManager::beginNewSearch(gameState, budgets);
+			search->waitUntilDone();
+			SearchResults results = search->getResults();
+			std::cout << "bestmove " << results.bestmove.toUCI();
+			if (results.ponder.isValid()) std::cout << " ponder " << results.ponder.toUCI();
 			std::cout << "\n";
 		}
 		else if (cmd == "setoption")

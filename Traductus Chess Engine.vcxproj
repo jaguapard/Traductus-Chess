@@ -563,8 +563,6 @@
     <ClInclude Include="src\TraductusException.h" />
     <ClInclude Include="src\TranspositionTable.h" />
     <ClInclude Include="src\UCI.h" />
-    <ClInclude Include="src\UCI_Codec.h" />
-    <ClInclude Include="src\UCI_Printer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="lib\fathom\tbprobe.cpp" />
@@ -592,8 +590,6 @@
     <ClCompile Include="src\TraductusException.cpp" />
     <ClCompile Include="src\TranspositionTable.cpp" />
     <ClCompile Include="src\UCI.cpp" />
-    <ClCompile Include="src\UCI_Codec.cpp" />
-    <ClCompile Include="src\UCI_Printer.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

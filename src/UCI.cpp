@@ -77,7 +77,7 @@ void UCI::enter()
 				ponderStopFlag = true;
 				ponderInProgress->first->waitUntilDone();
 				auto res = ponderInProgress->first->getResults();
-				std::cout << "bestmove " << res.bestmove.toUCI() << "\n";
+				std::cout << "\nbestmove " << res.bestmove.toUCI() << "\n";
 				ponderInProgress = std::nullopt;
 			}
 		}
@@ -91,7 +91,7 @@ void UCI::enter()
 			search->setBudgets(budgets);
 			search->waitUntilDone();
 			SearchResults results = search->getResults();
-			std::cout << "bestmove " << results.bestmove.toUCI();
+			std::cout << "\nbestmove " << results.bestmove.toUCI();
 			if (results.ponder.isValid()) std::cout << " ponder " << results.ponder.toUCI();
 			std::cout << "\n";
 		}
@@ -128,7 +128,8 @@ void UCI::enter()
 				auto search = SearchManager::beginNewSearch(gameState, budgets);
 				search->waitUntilDone();
 				SearchResults results = search->getResults();
-				std::cout << "bestmove " << results.bestmove.toUCI();
+				std::cout << UCI::Serialize(results.uci) << "\n";
+				std::cout << "\nbestmove " << results.bestmove.toUCI();
 				if (results.ponder.isValid()) std::cout << " ponder " << results.ponder.toUCI();
 				std::cout << "\n";
 			}

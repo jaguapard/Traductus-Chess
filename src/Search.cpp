@@ -162,6 +162,7 @@ void Search::findBestMove()
 				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *budgets.softDeadline) break;
 			}
 			
+			std::cout << UCI::Serialize(getResults().uci) << "\n";
 			if (!finishedSearch) break;
 			if (budgets.maxDepth && i >= budgets.maxDepth) break;
 		}

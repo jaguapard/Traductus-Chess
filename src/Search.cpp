@@ -218,7 +218,8 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 void Search::checkBudgets()
 {
 	if (nodesSearched % 1024) return;
-	if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline) || (params.stopFlag && *params.stopFlag)) throw SearchInterruptedException();
+	std::lock_guard lck(budgets.mtx);
+	if ((budgets.nodeBudget && nodesSearched >= budgets.nodeBudget) || (budgets.hardDeadline && std::chrono::steady_clock::now() >= *budgets.hardDeadline) || (budgets.stopFlag && *budgets.stopFlag)) throw SearchInterruptedException();
 }
 
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)

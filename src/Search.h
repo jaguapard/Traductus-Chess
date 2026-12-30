@@ -6,30 +6,6 @@
 #include "Evaluation.h"
 #include <chrono>
 
-struct SearchParams
-{
-	//in plies. 0 means no depth limit (except hardcoded 255 plies)
-	uint32_t maxDepth = 0;
-	//Soft and hard deadlines in nanoseconds since SDL initialization (SDL_GetTicksNS).
-	//nullopt means no time deadline.
-	//Stops deeping when expected search end time is greater than soft deadline. However, if an iteration takes longer than expected, it is allowed to continue until it's done, unless it also breaches the hard deadline.
-	//Hard deadline is the absolute limit, forcibly ending the search and returning last valid iteration once broken.
-	std::optional<std::chrono::steady_clock::time_point> softDeadline, hardDeadline;
-
-	//Maximum nodes that are allowed to be searched. 0 means no node limit.
-	uint64_t nodeBudget = 0;
-
-	//If not null, search will stop when the value pointed to becomes true
-	std::atomic_bool* stopFlag = nullptr;
-};
-
-struct SearchReturn
-{
-	std::deque<UCI_Line> uci;
-	Move bestmove = Move::invalidMove();
-	Move ponder = Move::invalidMove();
-};
-
 class GameState;
 struct DerivedData;
 struct TranspositionTableEntry;
@@ -39,7 +15,31 @@ class Search
 {
 public:
 	Search(GameState& gameState);
-	SearchReturn findBestMove(const SearchParams& params);
+	void findBestMove();
+
+	struct {
+		//in plies. 0 means no depth limit (except hardcoded 255 plies)
+		uint32_t maxDepth = 0;
+		//Soft and hard deadlines in nanoseconds since SDL initialization (SDL_GetTicksNS).
+		//nullopt means no time deadline.
+		//Stops deeping when expected search end time is greater than soft deadline. However, if an iteration takes longer than expected, it is allowed to continue until it's done, unless it also breaches the hard deadline.
+		//Hard deadline is the absolute limit, forcibly ending the search and returning last valid iteration once broken.
+		std::optional<std::chrono::steady_clock::time_point> softDeadline, hardDeadline;
+
+		//Maximum nodes that are allowed to be searched. 0 means no node limit.
+		uint64_t nodeBudget = 0;
+
+		//If not null, search will stop when the value pointed to becomes true
+		std::atomic_bool* stopFlag = nullptr;
+
+		std::mutex mtx; //mutex for editing this struct by outside threads
+	} budgets;
+
+	struct {
+		std::deque<UCI_Line> uci;
+		Move bestmove = Move::invalidMove();
+		Move ponder = Move::invalidMove();
+	} results;
 private:
 	struct SearchReturnChild
 	{

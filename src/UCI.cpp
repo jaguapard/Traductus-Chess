@@ -32,6 +32,7 @@ void UCI::enter()
 		std::stringstream lineStream;
 
 		std::getline(std::cin, line);
+		auto now = std::chrono::steady_clock::now();
 		lineStream.str(line);
 		lineStream >> cmd;
 
@@ -104,6 +105,7 @@ void UCI::enter()
 			std::string token;
 			Clock currClock;
 			bool ponder = false;
+			uint64_t movetime = 0;
 			while (lineStream >> token)
 			{
 				if (token == "depth") lineStream >> budgets.maxDepth;
@@ -112,6 +114,7 @@ void UCI::enter()
 				else if (token == "winc") lineStream >> currClock.winc;
 				else if (token == "binc") lineStream >> currClock.binc;
 				else if (token == "nodes") lineStream >> budgets.nodeBudget;
+				else if (token == "movetime") lineStream >> movetime;
 				else if (token == "ponder") ponder = true;
 			}
 
@@ -127,9 +130,14 @@ void UCI::enter()
 			else
 			{
 				prevClock = currClock;
-				calculateDeadlines(budgets, currClock, gameState);
-				if (!budgets.softDeadline) budgets.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-				if (!budgets.hardDeadline) budgets.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+				if (movetime) budgets.hardDeadline = now + std::chrono::milliseconds(movetime);
+				else
+				{
+					calculateDeadlines(budgets, currClock, gameState);
+					if (!budgets.softDeadline) budgets.softDeadline = now + std::chrono::seconds(5);
+					if (!budgets.hardDeadline) budgets.hardDeadline = now + std::chrono::seconds(15);
+				}
+				
 				auto search = SearchManager::beginNewSearch(gameState, budgets);
 				search->waitUntilDone();
 				SearchResults results = search->getResults();

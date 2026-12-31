@@ -413,6 +413,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	TTBound ttBoundType = TTBound::EXACT;
 	//First, see if we're already done before any search
 	//Since we aren't assigning TT bound type and best move is garbage, just skip adding these to TT
+	if (dd->legalMoves.size() > 0) ret.bestMove = dd->legalMoves[0]; //fallback move in case nothing is put there for some reason
 	if (auto e = evaluateIfTerminal(currentDepth, &dd.value())) { ret.eval = *e; addToTT = false; }
 	else if (remainingDepth <= 0) { addToTT = false; ret.eval = quiescence(currentDepth, 16, alpha, beta); }
 	else //else if there's depth remaining, search recursively

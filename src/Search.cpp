@@ -148,7 +148,8 @@ void Search::findBestMove()
 					int emptyChars = 50 - filledChars;
 
 					std::stringstream ss;
-					ss << t << "/" << deadlineSec << " s (" << pct << "%): [" << std::string(filledChars, '=') << std::string(emptyChars, '.') << "] ";
+					char fillChar = pct <= 100 ? '=' : '!';
+					ss << t << "/" << deadlineSec << " s (" << pct << "%): [" << std::string(filledChars, fillChar) << std::string(emptyChars, '.') << "] ";
 					return ss.str();
 				};
 

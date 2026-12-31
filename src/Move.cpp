@@ -84,6 +84,7 @@ std::string Move::toUCI() const
 	case MoveType::BLACK_KINGSIDE_CASTLE: return "e8g8";
 	case MoveType::WHITE_QUEENSIDE_CASTLE: return "e1c1";
 	case MoveType::BLACK_QUEENSIDE_CASTLE: return "e8c8";
+	case MoveType::INVALID_MOVE: return "0000";
 	default: break;
 	}
 	return ret;

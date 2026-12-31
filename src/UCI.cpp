@@ -99,6 +99,10 @@ void UCI::enter()
 			ponderInProgress = std::nullopt;
 		}
 
+		else if (cmd == "fen") //non-standard: extract FEN of current position
+		{
+			std::cout << gameState.toFEN() << "\n";
+		}
 		else if (cmd == "go")
 		{
 			SearchBudgets budgets;

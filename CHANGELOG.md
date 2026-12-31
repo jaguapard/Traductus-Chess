@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7: ??? (TBD)
+### Engine
+- Replaced the handcrafted evaluation function with a non-incremental SFNNv8 NNUE network. Although this significantly reduces search speed (~10x less NPS), the improved evaluation quality more than compensates, resulting in a substantial overall playing-strength increase. Incremental NNUE evaluation may be implemented in a future release.
+- Retained the handcrafted evaluation for quiet-move ordering, where its low computational cost and slightly better ordering quality make it more effective than NNUE-based ordering or omitting immediate-evaluation sorting altogether.
+- Implemented pondering and UCI option (`Ponder`) to enable it. Pondering is disabled by default.
+- Added UCI option `Clear Hash`: clears the transposition table.
+- Added support for the movetime parameter in the UCI go command. When specified, movetime takes precedence over other time controls.
+- Fallback move (first legal move in the legal move list, if it exists) is now assigned to node's bestmove output at the start of it's search. This should eliminate previously occuring illegal move output.
+- Moves with type `INVALID_MOVE` (usually uninitialized or empty moves (not to be confused with null moves)) are now serialized to `0000` for UCI output instead of random/garbage coordinates (e.g `a8a8` due to having src/dst squares with index 0)
+- Fixed logically inconsistent soft deadline check during search. Previously, the soft deadline was compared to `search start time + expected next iteration time` instead of `now + expected next iteration time`, making soft deadline less restrictive than intended. Hard deadline logic was unchanged and still forcibly interrupts the search once broken.
 ## v0.6: Tiger (Dec 28, 2026)
 ### Engine
 - Added Null move pruning and UCI option to enable/disable it

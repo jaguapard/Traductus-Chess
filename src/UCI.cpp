@@ -210,7 +210,7 @@ void UCI::enter()
 
 std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 {
-	std::stringstream ss, bestmove_ss;
+	std::stringstream ss, bestmove_ss, pv_ss;
 	//GameState gs = gsProvided;
 	std::deque<std::string> serializedLines;
 	for (const auto& line : lines)
@@ -228,7 +228,8 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 				bestmove_ss << key << " " << std::get<Move>(value).toUCI() << " ";
 				continue;
 			}
-			if (key != "eval") ss << key << " ";
+			if (key != "eval" && key != "pv") ss << key << " ";
+			if (key == "pv") pv_ss << "pv ";
 			if (std::holds_alternative<int64_t>(value)) ss << std::get<int64_t>(value);
 			else if (std::holds_alternative<std::string>(value)) ss << std::get<std::string>(value);
 			else if (std::holds_alternative<Move>(value)) ss << std::get<Move>(value).toUCI();
@@ -243,17 +244,21 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 			{
 				const UCI_PV_t& pv = std::get<UCI_PV_t>(value);
 				for (size_t i = 0; i < pv.size(); ++i)
-					ss << pv[i].toUCI() << (i + 1 < pv.size() ? " " : "");
+					(key == "pv" ? pv_ss : ss) << pv[i].toUCI() << (i + 1 < pv.size() ? " " : ""); //UCI spec requires PV to be the last, so put it in other stream
 			}
 			else throw TraductusException("Unexpected type in UCI line");
-			ss << " ";
+			if (key != "pv") ss << " ";
 		}
+
+		ss << pv_ss.str();
 		serializedLines.push_back(ss.str());
 		ss.str("");
+		pv_ss.str("");
 	}
 
+	/*
 	std::string bestmove_str = bestmove_ss.str();
-	if (!bestmove_str.empty()) serializedLines.push_back(bestmove_str);
+	if (!bestmove_str.empty()) serializedLines.push_back(bestmove_str);*/
 
 	std::string ret;
 	for (size_t i = 0; i < serializedLines.size(); ++i)
@@ -263,8 +268,9 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 		while (!currSerializedLine.empty() && (currSerializedLine.back() == ' ' || currSerializedLine.back() == '\n')) currSerializedLine.pop_back();
 
 		//no best move line or it is empty
-		if (bestmove_str.empty()) ret += "info " + currSerializedLine;
-		else ret += currSerializedLine;
+		//if (bestmove_str.empty()) ret += "info " + currSerializedLine;
+		//else 
+		ret += currSerializedLine;
 		if (i < serializedLines.size() - 1) ret.push_back('\n');
 	}
 	return ret;

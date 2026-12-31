@@ -153,14 +153,36 @@ void UCI::enter()
 				size_t namePos = line.find("name ");
 				size_t valuePos = line.find("value ");
 				if (namePos == std::string::npos) { std::cout << "setoption: name not found\n"; return; }
-				if (valuePos == std::string::npos) { std::cout << "setoption: value not found\n"; return; }
+				
+				bool needsValue = true;
+				std::string name, value;
+				if (valuePos == std::string::npos) 
+				{
+					std::string tryName = line.substr(namePos + 5);
+					if (tryName == "Clear Hash")
+					{
+						needsValue = false;
+						name = tryName;
+					}
+					else
+					{
+						std::cout << "setoption: value not found\n";
+						return;
+					}
+				}
 				if (namePos > valuePos) { std::cout << "setoption: value comes before name,  this is not supported\n"; return; }
 
-				std::string name = line.substr(namePos + 5, valuePos - namePos - 6);
-				std::string value = line.substr(valuePos + 6);
+				if (name.empty()) name = line.substr(namePos + 5, valuePos - namePos - 6);
+				value = line.substr(valuePos + 6);
 				if (name.empty()) { std::cout << "setoption: name empty\n"; return; };
-				if (value.empty()) { std::cout << "setoption: value empty\n"; return; };
+				if (value.empty() && needsValue) { std::cout << "setoption: value empty\n"; return; };
 
+				if (name == "Clear Hash")
+				{
+					globals.transpositionTable.clear();
+					std::cout << "info string Cleared transposition table\n";
+					return;
+				}
 				static const std::array<std::string, 2> boolStr = { "disabled", "enabled" };
 				struct ParseException : std::runtime_error { using std::runtime_error::runtime_error; };
 				auto parse_bool = [&]() {

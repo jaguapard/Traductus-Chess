@@ -136,28 +136,34 @@ void Search::findBestMove()
 			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it
 
 			SearchBudgets budgets = getBudgets();
-			auto deadline_display_string = [&](const std::optional<std::chrono::steady_clock::time_point>& deadline) -> std::string
+			auto progress_string = [&](double spent, double budget)
 				{
-					if (!deadline) return "not set";
-					double t = timeHistory.back();
-					if (searchStartTime >= *deadline) return "search started after deadline";
-					double deadlineSec = std::chrono::duration<double>(*deadline - searchStartTime).count();
-					double pct = t / deadlineSec * 100;
+					double pct = spent / budget * 100;
 					int filledChars = pct / 2;
 					filledChars = std::clamp(filledChars, 0, 50);
 					int emptyChars = 50 - filledChars;
 
 					std::stringstream ss;
 					char fillChar = pct <= 100 ? '=' : '!';
-					ss << t << "/" << deadlineSec << " s (" << pct << "%): [" << std::string(filledChars, fillChar) << std::string(emptyChars, '.') << "] ";
+					ss << spent << "/" << budget << " (" << pct << "%): [" << std::string(filledChars, fillChar) << std::string(emptyChars, '.') << "] ";
 					return ss.str();
+				};
+			auto deadline_display_string = [&](const std::optional<std::chrono::steady_clock::time_point>& deadline) -> std::string
+				{
+					if (!deadline) return "not set";
+					double t = timeHistory.back();
+					if (searchStartTime >= *deadline) return "search started after deadline";
+					double deadlineSec = std::chrono::duration<double>(*deadline - searchStartTime).count();
+					return progress_string(t, deadlineSec);
 				};
 
 			{
 				std::lock_guard lck(resultsMtx);
 				auto& results = __resultsUseMeWithMutex;
-				results.uci.emplace_back().kv["string"] = "Soft deadline: " + deadline_display_string(budgets.softDeadline);
-				results.uci.emplace_back().kv["string"] = "Hard deadline: " + deadline_display_string(budgets.hardDeadline);
+				if (budgets.nodeBudget) results.uci.emplace_back().kv["string"] = "Node budget: " + progress_string(nodesSearched, budgets.nodeBudget);
+				if (budgets.maxDepth) results.uci.emplace_back().kv["string"] = "Depth budget: " + progress_string(i, budgets.maxDepth);
+				if (budgets.softDeadline) results.uci.emplace_back().kv["string"] = "Soft deadline (sec): " + deadline_display_string(budgets.softDeadline);
+				if (budgets.hardDeadline) results.uci.emplace_back().kv["string"] = "Hard deadline (sec): " + deadline_display_string(budgets.hardDeadline);
 			}
 			if (budgets.softDeadline && timeHistory.size() >= 2)
 			{

@@ -425,7 +425,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			//if (remainingDepth > r)
 			{
 				gs.makeNullMove();
-				SearchReturnChild nullMoveSearch = findBestMoveInner(1, remainingDepth - r, -beta, 1 - beta);
+				SearchReturnChild nullMoveSearch = findBestMoveInner(1, remainingDepth - r, -beta, 0.01 - beta);
 				gs.rollback();
 				if (nullMoveSearch.eval.valueFor(searchTeam) >= beta)
 				{

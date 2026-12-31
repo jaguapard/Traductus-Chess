@@ -306,7 +306,7 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 		//no best move line or it is empty
 		//if (bestmove_str.empty()) ret += "info " + currSerializedLine;
 		//else 
-		ret += currSerializedLine;
+		ret += "info " + currSerializedLine;
 		if (i < serializedLines.size() - 1) ret.push_back('\n');
 	}
 	return ret;

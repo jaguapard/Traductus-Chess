@@ -90,10 +90,12 @@ void UCI::enter()
 			calculateDeadlines(budgets, ponderInProgress->second, gameState);
 			search->setBudgets(budgets);
 			search->waitUntilDone();
+
 			SearchResults results = search->getResults();
 			std::cout << "\nbestmove " << results.bestmove.toUCI();
 			if (results.ponder.isValid()) std::cout << " ponder " << results.ponder.toUCI();
 			std::cout << "\n";
+			ponderInProgress = std::nullopt;
 		}
 
 		else if (cmd == "go")

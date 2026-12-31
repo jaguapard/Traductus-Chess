@@ -150,7 +150,7 @@ void Search::findBestMove()
 				auto& results = __resultsUseMeWithMutex;
 				results.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
 
-				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *budgets.softDeadline) break;
+				if (std::chrono::steady_clock::now() + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *budgets.softDeadline) break;
 			}
 			
 			std::cout << UCI::Serialize(getResults().uci) << "\n";

@@ -138,8 +138,11 @@ void UCI::enter()
 				else
 				{
 					calculateDeadlines(budgets, currClock, gameState);
-					if (!budgets.softDeadline) budgets.softDeadline = now + std::chrono::seconds(5);
-					if (!budgets.hardDeadline) budgets.hardDeadline = now + std::chrono::seconds(15);
+				}
+				if (!budgets.anySet()) //fallback budgets, since infinite/stoppable by user search is not yet supported
+				{
+					budgets.softDeadline = now + std::chrono::seconds(5);
+					budgets.hardDeadline = now + std::chrono::seconds(15);
 				}
 				
 				auto search = SearchManager::beginNewSearch(gameState, budgets);

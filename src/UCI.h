@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <atomic>
 #include "Evaluation.h"
+#include <mutex>
 
 typedef std::deque<Move> UCI_PV_t;
 typedef std::variant<int64_t, Move, UCI_PV_t, std::pair<Evaluation, bool>, std::string> UCI_Value;
@@ -38,7 +39,7 @@ public:
 	static void clearAllDedupTokens();
 private:
 	static inline std::unordered_set<uint64_t> seenTokens;
-
+	static inline std::mutex mtx;
 	struct Clock
 	{
 		uint64_t wtime = 0, btime = 0, winc = 0, binc = 0;

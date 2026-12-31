@@ -115,7 +115,6 @@ void UCI::enter()
 
 			if (ponder)
 			{
-				ponderStopFlag = false;
 				SearchBudgets ponderBudgets;
 				//completely unlimited ponder budgets, since ponder will be stopped by setting it's stop flag
 				ponderBudgets.softDeadline = ponderBudgets.hardDeadline = std::nullopt;
@@ -221,6 +220,7 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 	{
 		if (dedupLines)
 		{
+			std::lock_guard lck(mtx);
 			if (seenTokens.contains(line.token)) continue;
 			seenTokens.insert(line.token);
 		}
@@ -282,6 +282,7 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 
 void UCI::clearAllDedupTokens()
 {
+	std::lock_guard lck(mtx);
 	seenTokens.clear();
 }
 

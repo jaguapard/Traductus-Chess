@@ -136,36 +136,6 @@ void Search::findBestMove()
 			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it
 
 			SearchBudgets budgets = getBudgets();
-			auto deadlineDisplay = [&](double currSec, double deadlineSec) {
-				std::stringstream ss;
-				double pct = timeHistory.back() * 100 / deadlineSec;
-				pct = std::clamp<double>(pct, 0, 100);
-				int filledTicks = pct / 2;
-				filledTicks = std::clamp(filledTicks, 0, 50);
-				int emptyTicks = 50 - filledTicks;
-				ss << currSec << "/" << deadlineSec << " s (" << pct << "%): [" << std::string(filledTicks, '=') << std::string(emptyTicks, '.') << "] ";
-				return ss.str();
-				};
-			if (budgets.softDeadline)
-			{
-				double softDeadlineSec = std::chrono::duration<double>(*budgets.softDeadline - searchStartTime).count();
-				if (softDeadlineSec > 0)
-				{
-					std::lock_guard lck(resultsMtx);
-					auto& results = __resultsUseMeWithMutex;
-					results.uci.emplace_back().kv["string"] = "Soft deadline: " + deadlineDisplay(timeHistory.back(), softDeadlineSec);
-				}
-			}
-			if (budgets.hardDeadline)
-			{
-				double hardDeadlineSec = std::chrono::duration<double>(*budgets.hardDeadline - searchStartTime).count();
-				if (hardDeadlineSec > 0)
-				{
-					std::lock_guard lck(resultsMtx);
-					auto& results = __resultsUseMeWithMutex;
-					results.uci.emplace_back().kv["string"] = "Hard deadline: " + deadlineDisplay(timeHistory.back(), hardDeadlineSec);
-				}
-			}
 			if (budgets.softDeadline && timeHistory.size() >= 2)
 			{
 				double timeDeltaSec = timeHistory.back() - timeHistory[timeHistory.size() - 2];

@@ -6,7 +6,7 @@ Releases page has version archive attached to every release. Each release includ
 
 You can use full version with no special instuction-set optimizations as general one-size-fits-all. Instruction set specific versions currently have very similar performance, but this may change in the future.
 
-Versions compiled with GUI require SDL3 DLLs and chess piece textures, which are all included in the release archives. UCI-only version exe's are standalone and don't need any external libraries or files.
+Versions compiled with GUI require SDL3 DLLs and chess piece textures, which are all included in the release archives. UCI-only version exe's are standalone and don't need any external libraries. **Note, however, that NNUE files are required for both versions, without them the engine will not run.**
 
 You may need to install Microsoft Visual C++ redistributables for both GUI and UCI only versions.
 

@@ -114,7 +114,11 @@ void Search::findBestMove()
 	{
 		for (int i = 1; i < 256; ++i)
 		{
-			//if (params.softDeadline && i > 1 && std::chrono::steady_clock::now() >= *params.softDeadline) break;
+			if (i > 1)
+			{
+				SearchBudgets b = getBudgets();
+				if (b.softDeadline && std::chrono::steady_clock::now() >= *b.softDeadline) break;
+			}
 			this->baseDepth = i;
 			//Yes, maxDepth shouldn't be decremented, since we didn't perform any search in findBestMove yet. 
 			//This function only checks endgame tables, sets up initial search and manages the feedback to UCI/GUI

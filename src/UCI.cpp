@@ -16,6 +16,7 @@ void UCI::enter()
 		<< "id name Traductus Chess v0.7\n"
 		<< "id author jaguapard\n\n"
 		<< "option name Hash type spin default 256 min 1 max 33554432\n"
+		<< "option name Move Overhead type spin default " << globals.moveOverheadMs << " min 0\n"
 		<< "option name SyzygyPath type string default <empty>\n"
 		<< "option name Null move pruning type check default true\n"
 		<< "option name Ponder type check default false\n"
@@ -214,6 +215,12 @@ void UCI::enter()
 					{
 						globals.ponderAllowed = parse_bool();
 						std::cout << "info string Ponder " << boolStr[globals.ponderAllowed] << "\n";
+					}
+					else if (name == "Move Overhead")
+					{
+						std::stringstream sx(value);
+						if (!(sx >> globals.moveOverheadMs)) std::cout << "info string No integer found in value field.\n";
+						else std::cout << "info string Move overhead set to " << globals.moveOverheadMs << " ms\n";
 					}
 					else if (name == "Hash")
 					{

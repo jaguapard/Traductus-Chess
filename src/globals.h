@@ -41,6 +41,7 @@ struct Globals
 	TranspositionTable transpositionTable;
 	bool nullMovePruningAllowed = true;
 	bool ponderAllowed = false;
+	uint64_t moveOverheadMs = 20;
 #ifndef NOGUI
 	void initGUI(SDL_Renderer* rend);
 	std::vector<PieceTexture> pieceTextures;

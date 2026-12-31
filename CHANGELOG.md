@@ -9,13 +9,13 @@
 - Moves with type `INVALID_MOVE` (usually uninitialized or empty moves (not to be confused with null moves)) are now serialized to `0000` for UCI output instead of random/garbage coordinates (e.g `a8a8` due to having src/dst squares with index 0)
 - Fixed logically inconsistent soft deadline check during search. Previously, the soft deadline was compared to `search start time + expected next iteration time` instead of `now + expected next iteration time`, making soft deadline less restrictive than intended.
 - Reduced null move pruning window from 1 pawn to 0.01 pawns
-- Removed extensions completely
 
 ### UCI
 - Added non-standard `fen` command to UCI mode: displays FEN string of currently present UCI position (useful for getting resulting position after many moves have been applied)
 - Added UCI option `Clear Hash`: clears the transposition table.
 - Added support for the movetime parameter in the UCI `go` command. When specified, movetime takes precedence over other time controls.
 - Deadline durations and progress are now outputed in UCI info strings while searching
+- Added `Move Overhead` UCI setting
 
 ## v0.6: Tiger (Dec 28, 2026)
 ### Engine

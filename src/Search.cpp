@@ -194,7 +194,7 @@ void Search::findBestMove()
 
 SearchBudgets Search::getBudgets() const
 {
-	std::lock_guard lck(budgetsMtx);
+		std::lock_guard lck(budgetsMtx);
 	return __budgetsDontAccessWithoutMutexLock;
 }
 
@@ -218,8 +218,17 @@ void Search::waitUntilDone() const
 	}
 }
 
-void Search::setBudgets(const SearchBudgets& budgets)
+void Search::setBudgets(SearchBudgets budgets)
 {
+	auto now = std::chrono::steady_clock::now();
+	if (budgets.hardDeadline && now < *budgets.hardDeadline)
+	{
+		double remainingSec = std::chrono::duration<double>(*budgets.hardDeadline - now).count();
+		double remainingMs = remainingSec * 1000;
+		//Accept flagging risk instead of killing the search outright.
+		double deductMs = std::min<double>(remainingMs * 0.5, globals.moveOverheadMs);
+		*budgets.hardDeadline -= std::chrono::nanoseconds(int64_t(deductMs * 1e6));
+	}
 	std::lock_guard lck(budgetsMtx);
 	__budgetsDontAccessWithoutMutexLock = budgets;
 }

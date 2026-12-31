@@ -188,32 +188,32 @@ void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t 
 Globals globals;
 int main(int argc, char** argv)
 {
-	UCI uci;
-	std::cout << "Traductus Chess engine.\n";
-	//TODO: embed these into exe
-	const char* nnuePath = getenv("TRADUCTUS_NNUE_PATH");
-	if (!nnuePath)
-	{
-		std::cerr << "Failed to get NNUE path, engine can't continue.\n";
-		return -1;
-	}
-	std::string nnuePathStr = nnuePath;
-	if (nnuePathStr.empty() || nnuePathStr.back() != '\\') nnuePathStr.push_back('\\');
-	Stockfish::Probe::init((nnuePathStr + "nn-b1a57edbea57.nnue").c_str(), (nnuePathStr + "nn-baff1ede1f90.nnue").c_str());
-	globals.init();
-	Sentinel tablebaseNannyDontRemoveMe;
-	bool tablebaseLoaded = [&]()
-	{
-		const char* tableBasePath = getenv("TRADUCTUS_ENDGAME_TABLES_PATH");
-		if (!tableBasePath) { std::cerr << "TRADUCTUS_ENDGAME_TABLES_PATH environment variable not found" << "\n"; return false; }
-		if (!tb_init(tableBasePath) || TB_LARGEST < 3) return false;
-		return true;
-	}();
-	if (tablebaseLoaded) std::cout << "Successfully loaded endgame tablebases for up to " << TB_LARGEST << " pieces.\n";
-	else std::cerr << "Failed to initialize endgame tablebases from default path.\nTablebase probing will be disabled until UCI option SyzygyPath is set to valid Syzygy tablebase path.\n";
-	
 	try
 	{
+		UCI uci;
+		std::cout << "Traductus Chess engine.\n";
+		//TODO: embed these into exe
+		const char* nnuePath = getenv("TRADUCTUS_NNUE_PATH");
+		if (!nnuePath)
+		{
+			std::cerr << "Failed to get NNUE path, engine can't continue.\n";
+			return -1;
+		}
+		std::string nnuePathStr = nnuePath;
+		if (nnuePathStr.empty() || nnuePathStr.back() != '\\') nnuePathStr.push_back('\\');
+	Stockfish::Probe::init((nnuePathStr + "nn-b1a57edbea57.nnue").c_str(), (nnuePathStr + "nn-baff1ede1f90.nnue").c_str());
+		globals.init();
+		Sentinel tablebaseNannyDontRemoveMe;
+		bool tablebaseLoaded = [&]()
+			{
+				const char* tableBasePath = getenv("TRADUCTUS_ENDGAME_TABLES_PATH");
+				if (!tableBasePath) { std::cerr << "TRADUCTUS_ENDGAME_TABLES_PATH environment variable not found" << "\n"; return false; }
+				if (!tb_init(tableBasePath) || TB_LARGEST < 3) return false;
+				return true;
+			}();
+		if (tablebaseLoaded) std::cout << "Successfully loaded endgame tablebases for up to " << TB_LARGEST << " pieces.\n";
+		else std::cerr << "Failed to initialize endgame tablebases from default path.\nTablebase probing will be disabled until UCI option SyzygyPath is set to valid Syzygy tablebase path.\n";
+
 #ifdef UCI_ONLY
 		uci.enter();
 		return 0;
@@ -282,14 +282,14 @@ int main(int argc, char** argv)
 		//state = GameState::fromFEN("rb5k/3n4/3n3Q/8/bb1B1Bpp/8/KR1N4/3B4 w - - 0 1"); //bishop move test
 		//state = GameState::fromFEN("7k/8/8/7R/8/8/8/K7 w - - 0 1");
 		// "8/7p/7k/4Q2p/6r1/6PK/8/8 w - - 5 59" //draw by threefold repetition blunder. White to move. v0.5-pre5, depth 7, white's turn has eval +7.88, but Qf6+, Rg6, Qf8+, Rg7 repeats
-		if (line.substr(0,3) == "fen")
+		if (line.substr(0, 3) == "fen")
 		{
 			std::cout << "Inputting FEN...\n";
 			guiGameInProgress->loadFEN(line.substr(4));
 			guiGameInProgress->engineEnabled = false;
 		}
 
-		
+
 		while (true)
 		{
 			SDL_Event event;

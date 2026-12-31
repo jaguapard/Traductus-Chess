@@ -76,6 +76,7 @@ namespace Eval {
                     if (directory != "<internal>")
                     {
                         std::ifstream stream(directory + user_eval_file, std::ios::binary);
+                        if (!stream) throw std::runtime_error("Failed to load NNUE file: " + directory + user_eval_file);
                         auto          description = NNUE::load_eval(stream, netSize);
 
                         if (description.has_value())

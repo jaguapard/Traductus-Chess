@@ -363,7 +363,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	bool stopExtending = currentDepth > baseDepth + 3;
 
 	std::optional<DerivedData> dd;
-	if (currSideChecked && !stopExtending) remainingDepth = std::max(1, remainingDepth);
+	//if (currSideChecked && !stopExtending) remainingDepth = std::max(1, remainingDepth);
 	if (remainingDepth > 0)
 	{
 		ttHit = globals.transpositionTable.get(stateHash);
@@ -443,6 +443,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			const float childAlpha = -beta;
 			const float childBeta = -alpha;
 			int nextRemainingDepth = remainingDepth - 1;
+			/*
 			if (!stopExtending)
 			{
 				//extend on captures, checks and promotions. Can't just compare Order enum since TT move has it's own value for that!
@@ -450,7 +451,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				//Currently, we don't distinguish between them, but maybe we'll do in the future, so just recheck here
 				uint32_t piecesAfter = std::popcount(gs.st.board.white | gs.st.board.black);
 				if (gs.isTeamToMoveInCheck()) nextRemainingDepth = std::max(1, nextRemainingDepth);
-			}
+			}*/
 			SearchReturnChild subsearch = findBestMoveInner(currentDepth + 1, nextRemainingDepth, childAlpha, childBeta);
 
 			float valForMe = subsearch.eval.valueFor(searchTeam);

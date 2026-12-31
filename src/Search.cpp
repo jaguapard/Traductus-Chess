@@ -105,10 +105,11 @@ void Search::findBestMove()
 	gs.updateStatus(&dd);
 	if (auto e = evaluateIfTerminal(1, &dd))
 	{
-		std::lock_guard lck(resultsMtx);
-		auto& results = __resultsUseMeWithMutex;
 		SearchReturnChild fake;
 		fake.eval = *e;
+		if (dd.legalMoves.size() > 0) fake.bestMove = dd.legalMoves[0];
+		std::lock_guard lck(resultsMtx);
+		auto& results = __resultsUseMeWithMutex;
 		push_to_uci(fake, 1);
 		results.finished = true;
 		return;

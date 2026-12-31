@@ -5,6 +5,7 @@ std::shared_ptr<Search> SearchManager::beginNewSearch(const GameState& gs, const
     auto ret = std::make_shared<Search>();
     ret->gs = gs;
     ret->setBudgets(budgets);
+    std::lock_guard lck(mtx);
     pendingSearches.push_back(ret);
     return ret;
 }

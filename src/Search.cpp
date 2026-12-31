@@ -62,20 +62,6 @@ void Search::findBestMove()
 	firstChildFlagTaken = false;
 	UCI::clearAllDedupTokens();
 
-	//DO NOT remove this scope. It is used to avoid stale budgets from being used in later search.
-	{
-		SearchBudgets budgets = getBudgets();
-		if (!budgets.maxDepth && !budgets.softDeadline && !budgets.hardDeadline && !budgets.nodeBudget && !budgets.stopFlag) //safeguard to prevent infinite search
-		{
-			std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
-			budgets.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-			budgets.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-		}
-
-		if (budgets.hardDeadline && budgets.softDeadline && *budgets.softDeadline >= *budgets.hardDeadline) throw TraductusException("Search: soft deadline should be earlier than hard deadline");
-		setBudgets(budgets);
-	}
-
 	auto searchStartTime = std::chrono::steady_clock::now();
 
 	SearchReturnChild childRet;

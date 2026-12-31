@@ -25,7 +25,6 @@ void UCI::enter()
 
 	typedef std::pair<std::shared_ptr<Search>, Clock> ponder_t;
 	std::optional<ponder_t> ponderInProgress;
-	bool ponderStopFlag = false;
 	Clock prevClock;
 	while (true)
 	{
@@ -74,9 +73,10 @@ void UCI::enter()
 		{
 			if (ponderInProgress)
 			{
-				ponderStopFlag = true;
-				ponderInProgress->first->waitUntilDone();
-				auto res = ponderInProgress->first->getResults();
+				auto& search = ponderInProgress->first;
+				search->stopFlag = true;
+				search->waitUntilDone();
+				auto res = search->getResults();
 				std::cout << "\nbestmove " << res.bestmove.toUCI() << "\n";
 				ponderInProgress = std::nullopt;
 			}
@@ -117,7 +117,9 @@ void UCI::enter()
 			{
 				ponderStopFlag = false;
 				SearchBudgets ponderBudgets;
-				ponderBudgets.stopFlag = &ponderStopFlag;
+				//completely unlimited ponder budgets, since ponder will be stopped by setting it's stop flag
+				ponderBudgets.softDeadline = ponderBudgets.hardDeadline = std::nullopt;
+				ponderBudgets.nodeBudget = ponderBudgets.maxDepth = 0; 
 				auto search = SearchManager::beginNewSearch(gameState, ponderBudgets);
 				ponderInProgress = std::make_pair(search, currClock);
 			}
@@ -125,6 +127,8 @@ void UCI::enter()
 			{
 				prevClock = currClock;
 				calculateDeadlines(budgets, currClock, gameState);
+				if (!budgets.softDeadline) budgets.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+				if (!budgets.hardDeadline) budgets.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
 				auto search = SearchManager::beginNewSearch(gameState, budgets);
 				search->waitUntilDone();
 				SearchResults results = search->getResults();

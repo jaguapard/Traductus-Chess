@@ -25,9 +25,6 @@ struct SearchBudgets
 
 	//Maximum nodes that are allowed to be searched. 0 means no node limit.
 	uint64_t nodeBudget = 0;
-
-	//If not null, search will stop when the value pointed to becomes true
-	bool* stopFlag = nullptr;
 };
 
 struct SearchResults
@@ -43,6 +40,7 @@ class Search
 public:
 	void findBestMove();
 
+	std::atomic_bool stopFlag = false; //forcibly interrupts the search when set to true
 	GameState gs;
 
 	SearchBudgets getBudgets() const;

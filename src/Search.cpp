@@ -261,7 +261,7 @@ void Search::checkBudgets()
 {
 	if (nodesSearched % 1024) return;
 	SearchBudgets budgets = getBudgets();
-	if ((budgets.nodeBudget && nodesSearched >= budgets.nodeBudget) || (budgets.hardDeadline && std::chrono::steady_clock::now() >= *budgets.hardDeadline) || (budgets.stopFlag && *budgets.stopFlag)) throw SearchInterruptedException();
+	if (stopFlag || (budgets.nodeBudget && nodesSearched >= budgets.nodeBudget) || (budgets.hardDeadline && std::chrono::steady_clock::now() >= *budgets.hardDeadline)) throw SearchInterruptedException();
 }
 
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)

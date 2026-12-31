@@ -68,8 +68,6 @@ void Search::findBestMove()
 	std::vector<double> timeHistory;
 	std::vector<uint64_t> nodeHistory;
 
-	DerivedData dd(gs);
-	//int infoLinesPrinted = 0;
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
 
@@ -96,12 +94,26 @@ void Search::findBestMove()
 
 			auto pv_arr = finishedSearch->pv.getMoves();
 			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());
-			
+
 			results.bestmove = finishedSearch->bestMove;
 			if (pv_arr.size() >= 2 && pv_arr[1].isValid()) results.ponder = pv_arr[1]; //TODO: check legality on advanced state?
 			else results.ponder = Move::invalidMove();
 		}
-	};
+		};
+
+	DerivedData dd(gs);
+	gs.updateStatus(&dd);
+	if (auto e = evaluateIfTerminal(1, &dd))
+	{
+		std::lock_guard lck(resultsMtx);
+		auto& results = __resultsUseMeWithMutex;
+		SearchReturnChild fake;
+		fake.eval = *e;
+		push_to_uci(fake, 1);
+		results.finished = true;
+		return;
+	}
+	
 
 	int preSearchPly = gs.getRollbackIndex();
 	if (probeEndgameTablebases(childRet, true, 0))

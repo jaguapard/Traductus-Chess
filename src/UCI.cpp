@@ -273,8 +273,8 @@ std::string UCI::Serialize(const std::deque<UCI_Line>& lines, bool dedupLines)
 			{
 				auto p = std::get<std::pair<Evaluation, bool>>(value);
 				std::optional<int> mateTurns = p.first.getMateTurns(p.second);
-				if (mateTurns) ss << "mate " << *mateTurns;
-				else ss << "cp " << int64_t(p.first.valueFor(p.second) * 100);
+				if (mateTurns) ss << "score mate " << *mateTurns;
+				else ss << "score cp " << int64_t(p.first.valueFor(p.second) * 100);
 			}
 			else if (std::holds_alternative<UCI_PV_t>(value))
 			{

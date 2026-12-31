@@ -25,6 +25,9 @@ struct SearchBudgets
 
 	//Maximum nodes that are allowed to be searched. 0 means no node limit.
 	uint64_t nodeBudget = 0;
+
+	//returns true if at least one limiting condition is set or false otherwise
+	bool anySet() const;
 };
 
 struct SearchResults

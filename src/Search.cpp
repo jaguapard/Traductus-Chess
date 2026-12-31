@@ -672,3 +672,8 @@ bool Search::probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int c
 		return true;
 	}
 }
+
+bool SearchBudgets::anySet() const
+{
+	return nodeBudget || softDeadline || hardDeadline || maxDepth;
+}

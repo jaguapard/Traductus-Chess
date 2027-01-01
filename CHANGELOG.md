@@ -17,6 +17,9 @@
 - Deadline durations and progress are now outputed in UCI info strings while searching
 - Added `Move Overhead` UCI setting
 
+### General
+- Removed exam mode
+
 ## v0.6: Tiger (Dec 28, 2026)
 ### Engine
 - Added Null move pruning and UCI option to enable/disable it

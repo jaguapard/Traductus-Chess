@@ -54,137 +54,6 @@ std::wstring extendAsciiStr(const std::string& s)
 	return ret;
 }
 
-#if 0
-#ifndef UCI_ONLY
-void exam(std::string runName, uint64_t nodeBudget, uint64_t workerId, uint64_t engineDepth)
-{
-	const char* stockfishPath = getenv("TRADUCTUS_EXAM_STOCKFISH_EXE_PATH");
-	if (!stockfishPath) throw TraductusException("Exam mode: TRADUCTUS_EXAM_STOCKFISH_EXE_PATH environment variable not found. The exam cannot continue.");
-
-	Process stockfish(extendAsciiStr(stockfishPath));
-	stockfish.write("uci\n");
-	std::cout << stockfish.readUntil("uciok\r\n");
-	stockfish.write("setoption name UCI_ShowWDL value true\nisready\n");
-	std::cout << stockfish.readUntil("readyok\r\n");
-
-	std::vector<Move> plyHistory;
-	GameState gameState;
-	std::random_device rd();
-	std::mt19937_64 mt(workerId);
-
-	bool reset = true;
-
-	auto stockfish_search = [&](std::optional<Move> continuation = {}) {
-		std::stringstream ss;
-		ss << "position startpos";
-		if (!plyHistory.empty())
-		{
-			ss << " moves ";
-			for (auto& it : plyHistory) ss << it.toUCI() << " ";
-		}
-		ss << "\n";
-		ss << "go nodes " << nodeBudget;
-		//ss << "go depth 18";
-		if (continuation) ss << " searchmoves " << continuation->toUCI();
-		ss << "\n";
-		//std::cout << ss.str();
-		stockfish.write(ss.str());
-
-		std::string response = stockfish.readUntil("bestmove ");
-		response += stockfish.readUntil("\n"); //DO NOT put it together with bestmove read, it evaluates right to left for some reason
-		return UCI_Codec(response, &gameState);
-	};
-
-	std::ofstream f;
-	{
-		std::stringstream ss;
-		ss << runName << "_" << workerId << ".csv";
-		f.open(ss.str());
-	}
-
-	f << "Ply,Game,FEN,Ref move,Eng move,CP Ref,CP Eng,CPL,Ref W,Ref D,Ref L,Eng W,Eng D,Eng L,WDL Ref,WDL Eng,WDL Loss\n";
-	uint64_t gameCounter = 0;
-	while (true)
-	{
-		if (reset)
-		{
-			++gameCounter;
-			reset = false;
-			gameState.reset();
-			plyHistory.clear();
-			stockfish.write("ucinewgame\nisready\n");
-			//std::cout << 
-			stockfish.readUntil("readyok\r\n");
-		}
-
-		DerivedData dd(gameState);
-		gameState.updateStatus(&dd);
-		if (*gameState.gameStatus != GameStatus::ONGOING)
-		{
-			std::cout << StringifyEnum(*gameState.gameStatus);
-			reset = true;
-			continue;
-		}
-
-		std::uniform_int_distribution<size_t> distr(0, dd.legalMoves.size() - 1);
-		Move pickedMove = dd.legalMoves[distr(mt)];
-		plyHistory.push_back(pickedMove);
-		gameState.makeMove(pickedMove);
-		if (plyHistory.size() < 10) continue; //don't evaluate openings
-		if (plyHistory.size() > 150 || std::popcount(gameState.st.board.black | gameState.st.board.white) < 6) //endgame is described by tablebases, skip, also drop games going on too long
-		{
-			reset = true;
-			continue;
-		}
-
-		UCI_Codec stockfishInitial = stockfish_search();
-
-		SearchParams params;
-		params.maxDepth = engineDepth;
-		SearchReturn search = Search(gameState).findBestMove(params);
-
-		UCI_Codec ref = stockfishInitial, eng;
-		/*f << plyCounter << "," << gameCounter << "," << gameState.toFEN() << "," << stockfishInitial.bestmove.value().toUCI() << "," << search.bestMove.toUCI() << "," <<
-			stockfishInitial.infoLines.back().cp.value() << "," << stockfishCo*/
-		//std::cout << "\nFEN: " << gameState.toFEN() << "\n";
-		//std::cout << "Stockfish picked " << stockfishInitial.bestmove.value().toUCI() << ", engine picked: " << search.bestMove.toUCI() << "\n";
-		if (search.uci.bestmove.value() != stockfishInitial.bestmove)
-		{
-			UCI_Codec stockfishContinuation = stockfish_search(stockfishInitial.bestmove.value());
-			UCI_Codec stockfishGrading = stockfish_search(search.uci.bestmove.value());
-
-			//TODO: for now, only note evals for non-mates. Don't know how to compare mate vs cp yet
-			if (stockfishContinuation.infoLines.back().cp && stockfishGrading.infoLines.back().cp)
-			{
-				ref = stockfishContinuation;
-				eng = stockfishGrading;
-				//std::cout << "Stockfish continuation: " << stockfishContinuation.infoLines.back().cp.value() << ", engine continuation: " << stockfishGrading.infoLines.back().cp.value() << " (" << -cpl << ")" << "\n";
-			}
-			else continue;
-		}
-		else if (!ref.infoLines.back().cp) continue;
-		else
-		{
-			eng = ref;
-			//std::cout << "Engine and Stockfish chose the same move.\n";
-		}
-
-		int64_t refEval = ref.infoLines.back().cp.value();
-		int64_t engEval = eng.infoLines.back().cp.value();
-		int64_t cpl = refEval - engEval;
-		std::array<uint64_t, 3> refWDL = ref.infoLines.back().wdl.value(), engWDL = eng.infoLines.back().wdl.value();
-		
-		double wdlScoreRef = refWDL[0] + refWDL[1] * 0.5;
-		double wdlScoreEng = engWDL[0] + engWDL[1] * 0.5;
-		double wdlLoss = wdlScoreRef - wdlScoreEng;
-		//f << "Move,Game,FEN,Ref move,Eng move,CP Ref,CP Eng,CPL,RW,RD,RL,EW,ED,EL,WDL Ref,WDL Eng,WDL Loss\n";
-		f << plyHistory.size() << "," << gameCounter << "," << gameState.toFEN() << "," << ref.bestmove->toUCI() << "," << eng.bestmove->toUCI() << "," << refEval << "," << engEval << "," << cpl << "," <<
-			refWDL[0] << "," << refWDL[1] << "," << refWDL[2] << "," << engWDL[0] << "," << engWDL[1] << "," << engWDL[2] << "," << wdlScoreRef << "," << wdlScoreEng << "," << wdlLoss << std::endl;
-	}
-}
-#endif
-#endif
-
 Globals globals;
 int main(int argc, char** argv)
 {
@@ -217,7 +86,6 @@ int main(int argc, char** argv)
 				"uci - start the engine in UCI mode\n" <<
 				"fen [FEN string] - launch GUI and import a position from FEN string. Engine will be disabled, but can be reenabled manually.\n" <<
 				"help - displays this message again\n" <<
-				"exam [run name] [worker id (int)] [Engine depth] [Stockfish node budget] - runs the engine in exam mode. It will compare it's best move picks with reference engine and log it's centipawn loss.\n"
 				"Other inputs will launch GUI, allowing you to play vs the engine from standard chess starting position.\n" <<
 				"Your input: ";
 
@@ -229,17 +97,6 @@ int main(int argc, char** argv)
 			uci.enter();
 			return 0;
 		}
-		/*
-		if (line.starts_with("exam"))
-		{
-			std::stringstream ss(line.substr(4));
-			uint64_t nodeBudget = 500'000, engineDepth = 5, workerId = -1;
-			std::string runName = "unnamed_run";
-			ss >> runName >> workerId >> engineDepth >> nodeBudget;
-			if (workerId == -1) throw TraductusException("Worker ID for exam mode unspecified");
-			exam(runName, nodeBudget, workerId, engineDepth);
-			return 0;
-		}*/
 #endif //UCI_ONLY
 #ifndef NOGUI
 #ifndef UCI_ONLY
@@ -254,25 +111,6 @@ int main(int argc, char** argv)
 		SDL_SetRenderDrawBlendMode(rend, SDL_BLENDMODE_BLEND);
 
 		std::optional<GUI_Game> guiGameInProgress = GUI_Game(rend, w, h);
-		//state = GameState::fromFEN("rnb1kbnr/pppp1ppp/4p3/8/3Pq3/4B1P1/PPP2P1P/RN1QKBNR b KQkq - 1 4"); //queen blundering
-		//state = GameState::fromFEN("rnbqkbnr/pppp3p/4p3/5pp1/5P2/5NPB/PPPPP2P/RNBQK2R w KQkq - 0 5"); //castling test
-		//state = GameState::fromFEN("4k3/2p3P1/p2pb3/5p2/1P2p3/B1N3P1/P2P4/R3K2R w KQkq - 0 27");
-		//state = GameState::fromFEN("8/2p5/pk1p2R1/Q7/1P6/B1N1P1P1/R7/4K3 b KQkq - 2 35");
-		//state = GameState::fromFEN("1nbk2nr/prppqppp/8/1p1N4/3PP2P/P4P2/1P1Q2P1/2KR1BNR b kq - 4 14");
-		//state = GameState::fromFEN("1k4n1/6PP/4R3/1p6/1P6/8/P1K5/8 b kq - 0 56");
-		//state = GameState::fromFEN("8/8/8/2K2k2/8/8/8/8 w - - 0 1"); //king vs king test
-		//state = GameState::fromFEN("8/8/1k6/5N2/1r6/6B1/5K2/8 b - - 0 1"); //5-piece endgame test
-		//state = GameState::fromFEN("7k/5K2/6Q1/8/8/8/8/8 w - - 0 1"); //checkmate detection test
-		//state = GameState::fromFEN("rnb1kb1r/pp1ppppp/8/2qpP3/5P2/5N2/PPPPQ1PP/R1B1KB1R b KQk - 1 7"); //another queen blunder
-		//state = GameState::fromFEN("rnb1kb1r/pp1ppppp/8/3pP3/3P1P2/5N2/PPq1Q1PP/R1B1KB1R b KQk d3 0 8"); //direct followup of queen blunder
-		//state = GameState::fromFEN("rnb1k2r/pppp1p1p/3b1q2/3P1p2/3N4/6PB/PPP4P/R1BQK2R b KQkq - 0 11"); //wrong checks
-		//state = GameState::fromFEN("8/kQ6/2K5/8/8/8/8/8 b - - 6 61"); //mate garbage
-		//state = GameState::fromFEN("8/8/8/2k5/4b1p1/5q2/p1p4K/8 b - - 97 533"); //mate avoidance, here black can mate with Qg2# or Qf2# but choses to delay
-		//state = GameState::fromFEN("6nn/p1p1p1p1/1p1p1p1p/8/8/2k5/K1p5/8 b - - 0 1"); //underpromotion test: promoting to queen is stalemate. More pieces to avoid endgame lookup. ...c1=R, then king only has Ka3, Ra1#
-		//state = GameState::fromFEN("r6k/3n4/3n4/8/bb1R2pp/8/3N4/K2B4 w - - 0 1"); //Rook move test
-		//state = GameState::fromFEN("rb5k/3n4/3n3Q/8/bb1B1Bpp/8/KR1N4/3B4 w - - 0 1"); //bishop move test
-		//state = GameState::fromFEN("7k/8/8/7R/8/8/8/K7 w - - 0 1");
-		// "8/7p/7k/4Q2p/6r1/6PK/8/8 w - - 5 59" //draw by threefold repetition blunder. White to move. v0.5-pre5, depth 7, white's turn has eval +7.88, but Qf6+, Rg6, Qf8+, Rg7 repeats
 		if (line.substr(0, 3) == "fen")
 		{
 			std::cout << "Inputting FEN...\n";

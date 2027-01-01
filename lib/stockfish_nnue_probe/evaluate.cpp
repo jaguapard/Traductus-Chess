@@ -38,6 +38,8 @@
 //     const unsigned char *const gEmbeddedNNUEEnd;     // a marker to the end
 //     const unsigned int         gEmbeddedNNUESize;    // the size of the embedded file
 // Note that this does not work in Microsoft Visual Studio.
+
+/*
 #if !defined(_MSC_VER) && !defined(NNUE_EMBEDDING_OFF)
 INCBIN(EmbeddedNNUEBig, EvalFileDefaultNameBig);
 INCBIN(EmbeddedNNUESmall, EvalFileDefaultNameSmall);
@@ -48,8 +50,12 @@ const unsigned int         gEmbeddedNNUEBigSize      = 1;
 const unsigned char        gEmbeddedNNUESmallData[1] = {0x0};
 const unsigned char* const gEmbeddedNNUESmallEnd     = &gEmbeddedNNUESmallData[1];
 const unsigned int         gEmbeddedNNUESmallSize    = 1;
-#endif
+#endif*/
 
+extern const uint8_t gEmbeddedNNUEBigData[];
+extern const uint8_t gEmbeddedNNUESmallData[];
+extern const uint64_t gEmbeddedNNUESmallData_size;
+extern const uint64_t gEmbeddedNNUEBigData_size;
 
 namespace Stockfish {
 
@@ -100,9 +106,9 @@ namespace Eval {
                         MemoryBuffer buffer(
                                 const_cast<char*>(reinterpret_cast<const char*>(
                                         netSize == Small ? gEmbeddedNNUESmallData : gEmbeddedNNUEBigData)),
-                                size_t(netSize == Small ? gEmbeddedNNUESmallSize : gEmbeddedNNUEBigSize));
-                        (void) gEmbeddedNNUEBigEnd;  // Silence warning on unused variable
-                        (void) gEmbeddedNNUESmallEnd;
+                                size_t(netSize == Small ? gEmbeddedNNUESmallData_size : gEmbeddedNNUEBigData_size));
+                        (void) (gEmbeddedNNUEBigData + gEmbeddedNNUEBigData_size);  // Silence warning on unused variable
+                        (void) (gEmbeddedNNUESmallData + gEmbeddedNNUESmallData_size);
 
                         std::istream stream(&buffer);
                         auto         description = NNUE::load_eval(stream, netSize);

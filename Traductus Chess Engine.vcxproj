@@ -576,6 +576,7 @@
     <ClCompile Include="lib\stockfish_nnue_probe\nnue\features\half_ka_v2_hm.cpp" />
     <ClCompile Include="lib\stockfish_nnue_probe\position.cpp" />
     <ClCompile Include="lib\stockfish_nnue_probe\probe.cpp" />
+    <ClCompile Include="nnue\nnue_embed.cpp" />
     <ClCompile Include="src\Board.cpp" />
     <ClCompile Include="src\BoardView.cpp" />
     <ClCompile Include="src\DerivedData.cpp" />

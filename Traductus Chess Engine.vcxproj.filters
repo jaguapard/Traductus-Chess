@@ -27,6 +27,8 @@
     <None Include="README.md">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="release_naming.md" />
+    <None Include="Strength testing results.md" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\TraductusException.h">
@@ -176,6 +178,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\UCI.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SearchManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="nnue\nnue_embed.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

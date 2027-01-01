@@ -192,16 +192,7 @@ int main(int argc, char** argv)
 	{
 		UCI uci;
 		std::cout << "Traductus Chess engine.\n";
-		//TODO: embed these into exe
-		const char* nnuePath = getenv("TRADUCTUS_NNUE_PATH");
-		if (!nnuePath)
-		{
-			std::cerr << "Failed to get NNUE path, engine can't continue.\n";
-			return -1;
-		}
-		std::string nnuePathStr = nnuePath;
-		if (nnuePathStr.empty() || nnuePathStr.back() != '\\') nnuePathStr.push_back('\\');
-	Stockfish::Probe::init((nnuePathStr + "nn-b1a57edbea57.nnue").c_str(), (nnuePathStr + "nn-baff1ede1f90.nnue").c_str());
+		Stockfish::Probe::init("nn-b1a57edbea57.nnue", "nn-baff1ede1f90.nnue");
 		globals.init();
 		Sentinel tablebaseNannyDontRemoveMe;
 		bool tablebaseLoaded = [&]()

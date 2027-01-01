@@ -16,7 +16,7 @@ namespace Stockfish {
                     {Eval::NNUE::Small, {"EvalFileSmall", smallNetFile, "None", ""}}
             };
 
-            evalFiles = Eval::NNUE::load_networks("", evalFiles);
+            evalFiles = Eval::NNUE::load_networks("<internal>", evalFiles);
             for (auto &[netSize, evalFile]: evalFiles) {
                 std::cout << "Option: " << evalFile.optionName << std::endl; // Print other members similarly
                 std::cout << "Name: " << evalFile.defaultName << std::endl;

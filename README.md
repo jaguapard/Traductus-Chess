@@ -19,10 +19,11 @@ You may need to install Microsoft Visual C++ redistributables for both GUI and U
 # Features
 - Basic UCI support, allowing it to be used in any external GUIs, tools or tournament runners that support UCI
 - Basic GUI (if compiled or using binary with GUI support) and ability to play against the engine
-- Engine is rated 1985 rating (vs UCI limited Elo engines) according to [in-house strength testing](Strength%20testing%20results.md).
 - Engine manages its time automatically (if time limit is provided) or uses predefined fallback search limitations if it's not.
 - Syzygy endgame tablebases support (provide path by either defining `TRADUCTUS_ENDGAME_TABLES_PATH` environment variable or set it via UCI `SyzygyPath` option)
 - Engine currently has no built-in opening books or tablebases.
 
 # Other
 [Lichess bot account of the engine](https://lichess.org/@/Traductus_Chess_Bot). Please note that Lichess bot may run prerelease versions that do not match the latest release's strength.
+
+[In-house strength testing results](Strength%20testing%20results.md).

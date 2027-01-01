@@ -53,10 +53,12 @@ public:
 	PreallocatedArray<StateStackEntry, 10240> stateStack;
 
 	__declspec(property(get = getTopStateStackEntry)) StateStackEntry& st;
+	__declspec(property(get = getConstTopStateStackEntry)) const StateStackEntry& cst;
 	__declspec(property(get = getCurrentTurnTeam)) Team currTurnTeam;
 
 	Team getCurrentTurnTeam();
 	StateStackEntry& getTopStateStackEntry();
+	const StateStackEntry& getConstTopStateStackEntry() const;
 	std::optional<GameStatus> gameStatus = GameStatus::ONGOING;
 
 	Piece getPieceAt(Square s) const;

@@ -1,5 +1,4 @@
 #include "Search.h"
-#include "UCI_Codec.h"
 #include "globals.h"
 #include "GameState.h"
 #include <bit>
@@ -7,8 +6,9 @@
 #include <algorithm>
 #include <iostream>
 #include "TraductusException.h"
-#include "UCI_Printer.h"
 #include "BitRange.h"
+#include "../lib/stockfish_nnue_probe/probe.h"
+#include "UCI.h"
 
 struct SearchInterruptedException
 {
@@ -55,67 +55,66 @@ const std::array<float, 64> pawnMultBlack = []()
 		return ret;
 	}();
 
-SearchReturn Search::findBestMove(const SearchParams& inpParams)
+void Search::findBestMove()
 {
 	globals.transpositionTable.commitGameState(gs);
 	nodesSearched = qnodes = tbHits = seldepth = 0;
 	firstChildFlagTaken = false;
-	this->params = inpParams;
-	UCI_Printer::clear();
+	UCI::clearAllDedupTokens();
 
-	if (!params.maxDepth && !params.softDeadline && !params.hardDeadline && !params.nodeBudget) //safeguard to prevent infinite search
-	{
-		std::cerr << "Search termination conditions are not specified, falling back to soft 10, hard 20 sec time budget.\n";
-		params.softDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-		params.hardDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-	}
-
-	if (params.hardDeadline && params.softDeadline && *params.softDeadline >= *params.hardDeadline) throw TraductusException("Search: soft deadline should be earlier than hard deadline");
-
-	SearchReturn ret;
 	auto searchStartTime = std::chrono::steady_clock::now();
 
 	SearchReturnChild childRet;
 	std::vector<double> timeHistory;
 	std::vector<uint64_t> nodeHistory;
 
-	DerivedData dd(gs);
-	//int infoLinesPrinted = 0;
 	auto push_to_uci = [&](const std::optional<SearchReturnChild>& finishedSearch, int depth) {
 		auto searchEndTime = std::chrono::steady_clock::now();
 
-		UCI_InfoLine uciInfoLine;
-		globals.transpositionTable.appendStatsToUCI(ret.uci, &uciInfoLine);
+		std::lock_guard lck(resultsMtx);
+		auto& results = __resultsUseMeWithMutex;
+		results.uci.emplace_back().kv["string"] = ""; //empty separator between neighboring searches
+		UCI_Line& uciLine = results.uci.emplace_back();
+		globals.transpositionTable.appendStatsToUCI(results.uci, &uciLine);
 		globals.transpositionTable.resetStats();
 		double searchSeconds = std::chrono::duration<double>(searchEndTime - searchStartTime).count();
-		uciInfoLine.nodes = nodesSearched;
-		uciInfoLine.time = searchSeconds * 1000;
-		uciInfoLine.nps = nodesSearched / searchSeconds;
-		uciInfoLine.tbhits = tbHits;
+
+		uciLine.kv["nodes"] = int64_t(nodesSearched);
+		uciLine.kv["time"] = int64_t(searchSeconds * 1000);
+		uciLine.kv["nps"] = int64_t(nodesSearched / searchSeconds);
+		uciLine.kv["tbhits"] = int64_t(tbHits);
 		timeHistory.push_back(searchSeconds);
 		nodeHistory.push_back(nodesSearched);
 		if (finishedSearch)
 		{
-			//ret.endgameTablebaseHit = endgameTablebaseHit;
-			uciInfoLine.depth = depth;
-			uciInfoLine.mate = finishedSearch->eval.getMateTurns(gs.st.whitesTurn);
-			uciInfoLine.seldepth = seldepth;
-			uciInfoLine.qnodes = qnodes;
-			if (!uciInfoLine.mate) uciInfoLine.cp = finishedSearch->eval.valueFor(gs.st.whitesTurn) * 100;
+			uciLine.kv["depth"] = int64_t(depth);
+			uciLine.kv["seldepth"] = int64_t(seldepth);
+			uciLine.kv["qnodes"] = int64_t(qnodes);
+			uciLine.kv["eval"] = std::make_pair(finishedSearch->eval, gs.st.whitesTurn);
 
-			for (const auto& it : finishedSearch->pv.getMoves()) uciInfoLine.pv.push_back(it);
-			ret.uci.bestmove = finishedSearch->bestMove;
+			auto pv_arr = finishedSearch->pv.getMoves();
+			uciLine.kv["pv"] = UCI_PV_t(pv_arr.begin(), pv_arr.end());
+
+			results.bestmove = finishedSearch->bestMove;
+			if (pv_arr.size() >= 2 && pv_arr[1].isValid()) results.ponder = pv_arr[1]; //TODO: check legality on advanced state?
+			else results.ponder = Move::invalidMove();
 		}
-
-		ret.uci.infoLines.emplace_back(uciInfoLine);
-		auto mv = ret.uci.bestmove;
-		auto ponder = ret.uci.ponder;
-		ret.uci.bestmove = ret.uci.ponder = std::nullopt; //avoid printing these mid-search to not break UCI
-
-		std::cout << UCI_Printer::serializeWithLineDedup(ret.uci) << "info string\n";
-		ret.uci.bestmove = mv;
-		ret.uci.ponder = ponder;
 		};
+
+	DerivedData dd(gs);
+	gs.updateStatus(&dd);
+	if (auto e = evaluateIfTerminal(1, &dd))
+	{
+		SearchReturnChild fake;
+		fake.eval = *e;
+		if (dd.legalMoves.size() > 0) fake.bestMove = dd.legalMoves[0];
+		std::lock_guard lck(resultsMtx);
+		auto& results = __resultsUseMeWithMutex;
+		push_to_uci(fake, 1);
+		results.finished = true;
+		return;
+	}
+	
 
 	int preSearchPly = gs.getRollbackIndex();
 	if (probeEndgameTablebases(childRet, true, 0))
@@ -128,7 +127,11 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 	{
 		for (int i = 1; i < 256; ++i)
 		{
-			if (params.softDeadline && i > 1 && std::chrono::steady_clock::now() >= *params.softDeadline) break;
+			if (i > 1)
+			{
+				SearchBudgets b = getBudgets();
+				if (b.softDeadline && std::chrono::steady_clock::now() >= *b.softDeadline) break;
+			}
 			this->baseDepth = i;
 			//Yes, maxDepth shouldn't be decremented, since we didn't perform any search in findBestMove yet. 
 			//This function only checks endgame tables, sets up initial search and manages the feedback to UCI/GUI
@@ -143,8 +146,39 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 			{
 			}
 
-			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it 
-			if (params.softDeadline && timeHistory.size() >= 2)
+			if (finishedSearch && dd.legalMoves.find(finishedSearch->bestMove)) push_to_uci(finishedSearch, i); //HACK HACK: ONCE AND FOR ALL, workaround for illegal moves output! Fix it
+
+			SearchBudgets budgets = getBudgets();
+			auto progress_string = [&](double spent, double budget)
+				{
+					double pct = spent / budget * 100;
+					int filledChars = pct / 2;
+					filledChars = std::clamp(filledChars, 0, 50);
+					int emptyChars = 50 - filledChars;
+
+					std::stringstream ss;
+					char fillChar = pct <= 100 ? '=' : '!';
+					ss << spent << "/" << budget << " (" << pct << "%): [" << std::string(filledChars, fillChar) << std::string(emptyChars, '.') << "] ";
+					return ss.str();
+				};
+			auto deadline_display_string = [&](const std::optional<std::chrono::steady_clock::time_point>& deadline) -> std::string
+				{
+					if (!deadline) return "not set";
+					double t = timeHistory.back();
+					if (searchStartTime >= *deadline) return "search started after deadline";
+					double deadlineSec = std::chrono::duration<double>(*deadline - searchStartTime).count();
+					return progress_string(t, deadlineSec);
+				};
+
+			{
+				std::lock_guard lck(resultsMtx);
+				auto& results = __resultsUseMeWithMutex;
+				if (budgets.nodeBudget) results.uci.emplace_back().kv["string"] = "Node budget: " + progress_string(nodesSearched, budgets.nodeBudget);
+				if (budgets.maxDepth) results.uci.emplace_back().kv["string"] = "Depth budget: " + progress_string(i, budgets.maxDepth);
+				if (budgets.softDeadline) results.uci.emplace_back().kv["string"] = "Soft deadline (sec): " + deadline_display_string(budgets.softDeadline);
+				if (budgets.hardDeadline) results.uci.emplace_back().kv["string"] = "Hard deadline (sec): " + deadline_display_string(budgets.hardDeadline);
+			}
+			if (budgets.softDeadline && timeHistory.size() >= 2)
 			{
 				double timeDeltaSec = timeHistory.back() - timeHistory[timeHistory.size() - 2];
 				uint64_t nodeDelta = nodeHistory.back() - nodeHistory[nodeHistory.size() - 2];
@@ -154,27 +188,69 @@ SearchReturn Search::findBestMove(const SearchParams& inpParams)
 				if (timeDeltaSec < 0.1) lastMult = double(nodeHistory.back()) / double(nodeHistory[nodeHistory.size() - 2]);
 				double expectedNextSearchFinishTime = timeDeltaSec * lastMult;
 
-				UCI_InfoLine expectLine;
-				expectLine.string = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
-				ret.uci.infoLines.push_back(expectLine);
+				std::lock_guard lck(resultsMtx);
+				auto& results = __resultsUseMeWithMutex;
+				results.uci.emplace_back().kv["string"] = (std::stringstream() << "Expected next iteration finish time: " << expectedNextSearchFinishTime << " sec").str();
 
-				if (searchStartTime + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *params.softDeadline) break;
+				if (std::chrono::steady_clock::now() + std::chrono::duration<double>(expectedNextSearchFinishTime) >= *budgets.softDeadline) break;
 			}
 			
+			std::cout << UCI::Serialize(getResults().uci) << "\n";
 			if (!finishedSearch) break;
-			if (params.maxDepth && i >= params.maxDepth) break;
+			if (budgets.maxDepth && i >= budgets.maxDepth) break;
 		}
 	}
-	this->gs.rollback(preSearchPly); //ensure proper game state, since exception may be thrown out of inner searches
+	std::lock_guard lck(resultsMtx);
+	this->__resultsUseMeWithMutex.finished = true;
+	//this->gs.rollback(preSearchPly); //not needed anymore, GS is owned //ensure proper game state, since exception may be thrown out of inner searches
+}
 
-	return ret;
+SearchBudgets Search::getBudgets() const
+{
+		std::lock_guard lck(budgetsMtx);
+	return __budgetsDontAccessWithoutMutexLock;
+}
+
+SearchResults Search::getResults() const
+{
+	std::lock_guard lck(resultsMtx);
+	return __resultsUseMeWithMutex;
+}
+
+void Search::waitUntilDone() const
+{
+	while (true)
+	{
+		bool finished;
+		{
+			std::lock_guard lck(resultsMtx);
+			finished = __resultsUseMeWithMutex.finished;
+		}
+		if (finished) break;
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	}
+}
+
+void Search::setBudgets(SearchBudgets budgets)
+{
+	auto now = std::chrono::steady_clock::now();
+	if (budgets.hardDeadline && now < *budgets.hardDeadline)
+	{
+		double remainingSec = std::chrono::duration<double>(*budgets.hardDeadline - now).count();
+		double remainingMs = remainingSec * 1000;
+		//Accept flagging risk instead of killing the search outright.
+		double deductMs = std::min<double>(remainingMs * 0.5, globals.moveOverheadMs);
+		*budgets.hardDeadline -= std::chrono::nanoseconds(int64_t(deductMs * 1e6));
+	}
+	std::lock_guard lck(budgetsMtx);
+	__budgetsDontAccessWithoutMutexLock = budgets;
 }
 
 PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const MoveList& legalMoves, const TranspositionTableEntry* ttHit, bool searchTeam)
 {
 	PreallocatedArray<MoveInfo, MAX_LEGAL_MOVES> orderedMoves;
 	uint64_t notEmpty = gs.st.board.white | gs.st.board.black;
-	bool hasTTMove = ttHit && ttHit->bestMoveValid;
+	bool hasTTMove = ttHit && ttHit->bestMove.isValid();
 	for (auto& it : legalMoves)
 	{
 		MoveInfo info;
@@ -210,7 +286,7 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 			else
 			{
 				gs.makeMove(it);
-				info.value = evaluateCurrentPosition(nullptr).valueFor(searchTeam);
+				info.value = HCE(nullptr).valueFor(searchTeam);
 				info.order = gs.isTeamToMoveInCheck() ? MoveInfo::CHECKS : MoveInfo::OTHER;
 				gs.rollback();
 			}
@@ -225,10 +301,52 @@ PreallocatedArray<Search::MoveInfo, MAX_LEGAL_MOVES> Search::orderMoves(const Mo
 void Search::checkBudgets()
 {
 	if (nodesSearched % 1024) return;
-	if ((params.nodeBudget && nodesSearched >= params.nodeBudget) || (params.hardDeadline && std::chrono::steady_clock::now() >= *params.hardDeadline)) throw SearchInterruptedException();
+	SearchBudgets budgets = getBudgets();
+	if (stopFlag || (budgets.nodeBudget && nodesSearched >= budgets.nodeBudget) || (budgets.hardDeadline && std::chrono::steady_clock::now() >= *budgets.hardDeadline)) throw SearchInterruptedException();
 }
 
 Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
+{
+	std::array<int, 64> convertedPieces;
+	std::array<int, 32> pieces, inds;
+	int pieceCount = 0;
+	using enum TeamedPieceType;
+	for (size_t i = 0; i < 64; ++i)
+	{
+		uint64_t bit = 1ull << i;
+		int dst = Square(i).toFathomIndex();
+		int k;
+		switch (gs.getPieceAt(i).teamedType)
+		{
+		case EMPTY: k = 0; break;
+		case WHITE_PAWN: k = 1; break;
+		case WHITE_KNIGHT: k = 2; break;
+		case WHITE_BISHOP: k = 3; break;
+		case WHITE_ROOK: k = 4; break;
+		case WHITE_QUEEN: k = 5; break;
+		case WHITE_KING: k = 6; break;
+		case BLACK_PAWN: k = 9; break;
+		case BLACK_KNIGHT: k = 10; break;
+		case BLACK_BISHOP: k = 11; break;
+		case BLACK_ROOK: k = 12; break;
+		case BLACK_QUEEN: k = 13; break;
+		case BLACK_KING: k = 14; break;
+		default: assert(false); break;
+		}
+		if (k)
+		{
+			pieces[pieceCount] = k;
+			inds[pieceCount++] = dst;
+		}
+		convertedPieces[dst] = k;
+	}
+	//int eval = Stockfish::Probe::eval(convertedPieces.data(), !gs.st.whitesTurn, gs.st.halfmoves);
+	int eval = Stockfish::Probe::eval(pieces.data(), inds.data(), pieceCount, gs.st.whitesTurn, gs.st.halfmoves); //TODO: ??? README says 0 for white, 1 for black to move but evaluation seems inverted. Readme mistake?
+	//TODO: convert eval when displaying since Stockfish NNUE uses ~208 for pawn
+	return Evaluation(eval * (1.f / 208), gs.st.whitesTurn);
+}
+
+Evaluation Search::HCE(const DerivedData* dd)
 {
 	float whiteScore =
 		std::popcount(gs.st.board.white & gs.st.board.queens) * 9.f +
@@ -257,7 +375,7 @@ Evaluation Search::evaluateCurrentPosition(const DerivedData* dd)
 		squaresAttackedWhite = dd->white.attackedSquares;
 	}
 	else getAttackedSquares(gs.st.board, &squaresAttackedWhite, &squaresAttackedBlack);
-	
+
 	uint64_t defendedAlliesWhite = gs.st.board.white & squaresAttackedWhite;
 	uint64_t defendedAlliesBlack = gs.st.board.black & squaresAttackedBlack;
 	uint64_t attackedEnemiesWhite = gs.st.board.black & squaresAttackedWhite;
@@ -300,7 +418,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	if (remainingDepth > 0)
 	{
 		ttHit = globals.transpositionTable.get(stateHash);
-		if (ttHit && ttHit->bestMoveValid)
+		if (ttHit && ttHit->bestMove.isValid())
 		{
 			dd = DerivedData(gs);
 			if (!(dd->legalMoves.find(ttHit->bestMove))) ttHit = nullptr; //attempt to lessen hash collisions?
@@ -314,7 +432,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 				switch (entry.bound)
 				{
 				case TTBound::EXACT:
-					if (entry.bestMoveValid)
+					if (entry.bestMove.isValid())
 					{
 						ret.eval = entry.eval;
 						ret.bestMove = entry.bestMove;
@@ -329,7 +447,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 					break;
 				}
 
-				if (alpha >= beta && entry.bestMoveValid)
+				if (alpha >= beta && entry.bestMove.isValid())
 				{
 					ret.eval = entry.eval;
 					ret.bestMove = entry.bestMove;
@@ -346,6 +464,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 	TTBound ttBoundType = TTBound::EXACT;
 	//First, see if we're already done before any search
 	//Since we aren't assigning TT bound type and best move is garbage, just skip adding these to TT
+	if (dd->legalMoves.size() > 0) ret.bestMove = dd->legalMoves[0]; //fallback move in case nothing is put there for some reason
 	if (auto e = evaluateIfTerminal(currentDepth, &dd.value())) { ret.eval = *e; addToTT = false; }
 	else if (remainingDepth <= 0) { addToTT = false; ret.eval = quiescence(currentDepth, 16, alpha, beta); }
 	else //else if there's depth remaining, search recursively
@@ -357,7 +476,7 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 			//if (remainingDepth > r)
 			{
 				gs.makeNullMove();
-				SearchReturnChild nullMoveSearch = findBestMoveInner(1, remainingDepth - r, -beta, 1 - beta);
+				SearchReturnChild nullMoveSearch = findBestMoveInner(1, remainingDepth - r, -beta, 0.01 - beta);
 				gs.rollback();
 				if (nullMoveSearch.eval.valueFor(searchTeam) >= beta)
 				{
@@ -413,7 +532,6 @@ Search::SearchReturnChild Search::findBestMoveInner(int currentDepth, int remain
 		TranspositionTableEntry entry;
 		entry.depth = remainingDepth;
 		entry.eval = ret.eval;
-		entry.bestMoveValid = 1;
 		entry.bestMove = ret.bestMove;
 		entry.pawnCount = std::popcount(gs.st.board.pawns);
 		entry.pieceCount = std::popcount(gs.st.board.white | gs.st.board.black);
@@ -451,7 +569,7 @@ Evaluation Search::quiescence(int currentDepth, int remainingDepth, float alpha,
 		const MoveList* filteredMoves = &dd.legalMoves;
 
 		TranspositionTableEntry* ttHit = globals.transpositionTable.get(gs.hash());
-		if (ttHit && ttHit->bestMoveValid)
+		if (ttHit && ttHit->bestMove.isValid())
 		{
 			if (!(dd.legalMoves.find(ttHit->bestMove))) ttHit = nullptr; //attempt to lessen hash collisions?
 		}
@@ -582,6 +700,7 @@ bool Search::probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int c
 	}
 }
 
-Search::Search(GameState& gameState) : gs(gameState)
+bool SearchBudgets::anySet() const
 {
+	return nodeBudget || softDeadline || hardDeadline || maxDepth;
 }

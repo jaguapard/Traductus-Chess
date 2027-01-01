@@ -2,8 +2,8 @@
 #include "Move.h"
 #include <memory>
 #include "FEN_Codec.h"
-#include "UCI_Codec.h"
 #include "Evaluation.h"
+#include "UCI.h"
 
 enum class TTBound : uint8_t
 {
@@ -18,9 +18,9 @@ struct TranspositionTableEntry
 	friend class TranspositionTable;
 	uint8_t depth = 0;
 	TTBound bound;
-	uint16_t pieceCount : 6, pawnCount : 5, castlingRights : 4, bestMoveValid: 1;
+	uint16_t pieceCount : 6, pawnCount : 5, castlingRights : 4;
 	Evaluation eval;
-	Move bestMove;
+	Move bestMove = Move::invalidMove();
 	//uint16_t plyIndex;
 
 	bool isEmpty() const;
@@ -49,7 +49,7 @@ public:
 	void resetStats();
 
 	//append the stats for the table to UCI codec as info lines. Appends hashfull value to hashfullOutput if it is not null
-	void appendStatsToUCI(UCI_Codec& codec, UCI_InfoLine* hashfullOutput = nullptr);
+	void appendStatsToUCI(UCI_LineList& lineList, UCI_Line* hashfullOutput = nullptr);
 	
 	//Remember given game state as final (non-rollbackable). This should be called after each move commited to the game state and is used for cleaning the table from unreachable positions.
 	void commitGameState(GameState& gs);

@@ -1,16 +1,23 @@
 #pragma once
 #include "Move.h"
-#include "UCI_Codec.h"
+#include "UCI.h"
 #include "PreallocatedArray.h"
 #include "PV.h"
 #include "Evaluation.h"
 #include <chrono>
+#include "GameState.h"
+#include <mutex>
 
-struct SearchParams
+class GameState;
+struct DerivedData;
+struct TranspositionTableEntry;
+
+typedef PreallocatedArray<Move, 64> PV_array;
+
+struct SearchBudgets
 {
-	//in plies. 0 means no depth limit
+	//in plies. 0 means no depth limit (except hardcoded 255 plies)
 	uint32_t maxDepth = 0;
-	//Soft and hard deadlines in nanoseconds since SDL initialization (SDL_GetTicksNS).
 	//nullopt means no time deadline.
 	//Stops deeping when expected search end time is greater than soft deadline. However, if an iteration takes longer than expected, it is allowed to continue until it's done, unless it also breaches the hard deadline.
 	//Hard deadline is the absolute limit, forcibly ending the search and returning last valid iteration once broken.
@@ -18,28 +25,41 @@ struct SearchParams
 
 	//Maximum nodes that are allowed to be searched. 0 means no node limit.
 	uint64_t nodeBudget = 0;
+
+	//returns true if at least one limiting condition is set or false otherwise
+	bool anySet() const;
 };
 
-struct SearchReturn
+struct SearchResults
 {
-	UCI_Codec uci;
+	std::deque<UCI_Line> uci;
+	Move bestmove = Move::invalidMove();
+	Move ponder = Move::invalidMove();
+	bool finished = false;
 };
 
-class GameState;
-struct DerivedData;
-struct TranspositionTableEntry;
-
-typedef PreallocatedArray<Move, 64> PV_array;
 class Search
 {
 public:
-	Search(GameState& gameState);
-	SearchReturn findBestMove(const SearchParams& params);
+	void findBestMove();
+
+	std::atomic_bool stopFlag = false; //forcibly interrupts the search when set to true
+	GameState gs;
+
+	SearchBudgets getBudgets() const;
+	SearchResults getResults() const;
+	void waitUntilDone() const;
+	void setBudgets(SearchBudgets budgets);
 private:
+	//the search budgets may be changed by other thread (while pondering for instance), thus, all accesses to it need to go through the mutex. Ugly name to discourage use without that. Use getBudgets/setBudgets instead, that is mutex protected automatically
+	SearchBudgets __budgetsDontAccessWithoutMutexLock;
+	SearchResults __resultsUseMeWithMutex;
+	mutable std::recursive_mutex budgetsMtx, resultsMtx;
+
 	struct SearchReturnChild
 	{
 		Evaluation eval;
-		Move bestMove;
+		Move bestMove = Move::invalidMove();
 		PV pv;
 	};
 
@@ -70,6 +90,7 @@ private:
 	//forcibly interrupts the search if it is over budgets
 	void checkBudgets();
 	Evaluation evaluateCurrentPosition(const DerivedData* dd);
+	Evaluation HCE(const DerivedData* dd);
 	SearchReturnChild findBestMoveInner(int currentDepth, int remainingDepth, float alpha, float beta);
 	Evaluation quiescence(int currentDepth, int remainingDepth, float alpha, float beta);
 
@@ -78,11 +99,8 @@ private:
 	//Returns true on successfull probe. If probe fails (no endgame tablebases or position does not fit their requirements), nothing is modified and function returns false
 	//rootNode should only be true for the search's root node
 	bool probeEndgameTablebases(SearchReturnChild& out, bool rootNode, int currDepth);
-	GameState& gs;
-	SearchParams params;
 
 	uint64_t nodesSearched, qnodes, tbHits;
 	bool firstChildFlagTaken;
 	int seldepth, baseDepth;
-	//UCI_Codec ucified;
 };

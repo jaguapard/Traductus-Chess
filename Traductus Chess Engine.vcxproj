@@ -538,10 +538,11 @@
   <ItemGroup>
     <None Include="CHANGELOG.md" />
     <None Include="README.md" />
-    <None Include="release_naming.md" />
+    <None Include="Release naming.md" />
     <None Include="Strength testing results.md" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="lib\stockfish_nnue_probe\probe.h" />
     <ClInclude Include="src\BitRange.h" />
     <ClInclude Include="src\Board.h" />
     <ClInclude Include="src\BoardView.h" />
@@ -557,17 +558,24 @@
     <ClInclude Include="src\Move.h" />
     <ClInclude Include="src\Piece.h" />
     <ClInclude Include="src\PreallocatedArray.h" />
-    <ClInclude Include="src\Process.h" />
     <ClInclude Include="src\PV.h" />
     <ClInclude Include="src\Search.h" />
+    <ClInclude Include="src\SearchManager.h" />
     <ClInclude Include="src\Square.h" />
     <ClInclude Include="src\TraductusException.h" />
     <ClInclude Include="src\TranspositionTable.h" />
-    <ClInclude Include="src\UCI_Codec.h" />
-    <ClInclude Include="src\UCI_Printer.h" />
+    <ClInclude Include="src\UCI.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="lib\fathom\tbprobe.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\bitboard.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\evaluate.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\misc.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\nnue\evaluate_nnue.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\nnue\features\half_ka_v2_hm.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\position.cpp" />
+    <ClCompile Include="lib\stockfish_nnue_probe\probe.cpp" />
+    <ClCompile Include="nnue\nnue_embed.cpp" />
     <ClCompile Include="src\Board.cpp" />
     <ClCompile Include="src\BoardView.cpp" />
     <ClCompile Include="src\DerivedData.cpp" />
@@ -581,11 +589,11 @@
     <ClCompile Include="src\Move.cpp" />
     <ClCompile Include="src\PV.cpp" />
     <ClCompile Include="src\Search.cpp" />
+    <ClCompile Include="src\SearchManager.cpp" />
     <ClCompile Include="src\Square.cpp" />
     <ClCompile Include="src\TraductusException.cpp" />
     <ClCompile Include="src\TranspositionTable.cpp" />
-    <ClCompile Include="src\UCI_Codec.cpp" />
-    <ClCompile Include="src\UCI_Printer.cpp" />
+    <ClCompile Include="src\UCI.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -9,7 +9,6 @@
 #include <unordered_set>
 #include <set>
 #include <algorithm>
-#include "UCI_Codec.h"
 
 #pragma warning(push)
 #pragma warning(disable : 6262) //"This function uses X bytes of stack, consider moving to heap"
@@ -85,6 +84,10 @@ Team GameState::getCurrentTurnTeam()
 }
 
 StateStackEntry& GameState::getTopStateStackEntry()
+{
+	return stateStack.back();
+}
+const StateStackEntry& GameState::getConstTopStateStackEntry() const
 {
 	return stateStack.back();
 }
@@ -164,6 +167,7 @@ MoveResult GameState::tryCommitMove(const Move& move)
 
 uint32_t GameState::makeMove(const Move& move, bool rememberPosition)
 {
+	assert(move.isValid());
 	movePreamble();
 	using enum MoveType;
 	bool eraseEnpassant = true;
@@ -245,6 +249,7 @@ uint32_t GameState::makeNullMove()
 
 Board GameState::makeMoveBoardMotionOnly(const Move& move)
 {
+	assert(move.isValid());
 	using enum MoveType;
 	assert(move.isMotionMove());
 	assert(!(move.type == EN_PASSANT_CAPTURE && st.enpassant != (1ull << move.to.toIndex()))); //assert correctness of en passant moves, they must move to the en passant square, even though that data is redundant!

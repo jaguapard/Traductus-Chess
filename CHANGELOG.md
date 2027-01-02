@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.7 (Jan 1, 2027)
+## v0.7: Whale (Jan 1, 2027)
 ### Engine
 - Replaced the handcrafted evaluation function with a non-incremental SFNNv8 NNUE network. Although this significantly reduces search speed (~10-15x less NPS), the improved evaluation quality more than compensates, resulting in a substantial overall playing-strength increase. Incremental NNUE evaluation may be implemented in a future release.
 - Retained the handcrafted evaluation for quiet-move ordering, where its low computational cost and slightly better ordering quality make it more effective than NNUE-based ordering or omitting immediate-evaluation sorting altogether.

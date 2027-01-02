@@ -5,6 +5,7 @@ At 120+1 time controls:
 
 |Version|Approx rating|
 |---|---|
+|v0.7|2860|
 |v0.6|1985|
 |v0.5|1540|
 |v0.4.2 (depth 6)|1355|
@@ -43,12 +44,13 @@ E_i = 1/(1 + 10 ** p) # expected score against opponent i
 
 <details>
 <summary>Self-play results</summary>
-Note that this results are not consistent with strength testing against other engines (new version tends to overperform the old one from what estimated rating difference would suggest). The self-play results were not used for rating estimations.
+Note that this results are not consistent with strength testing against other engines (new version tends to overperform the old one from what estimated rating difference would suggest). The self-play results were not used for rating estimations. Settings mirror these of other opponent testing for the same v2 engine.
 
 Successor testing:
 
 |Version 1|Version 2|v2 W|v2 D|v2 L|v2 %|v2 Elo gain|
 |---|---|---:|---:|---:|---:|---:|
+|v0.6|v0.7|970|24|6|98.2|694|
 |v0.5|v0.6|827|118|55|88.6|356|
 |v0.4.2|v0.5|668|209|123|77.25|212|
 |v0.4|v0.4.2|778|143|79|84.95|301|
@@ -63,6 +65,59 @@ Other:
 |v0.1.1|v0.3|935|57|8|96.35|569|
 
 </details>
+
+# Traductus v0.7
+
+The testing methodology has changed since v0.6 strength test: GMOpenings book was omitted, leaving only Norman Pollock's database starting positions. This decision was made due to one of the tests showing mixed configuaration scoring too much, while only one of GMOpenings/Norman Pollock's database scored much lower (for example, Traductus v0.7 scored 8.5% vs Stockfish 19 in 400 games, but when leaving only one of these, it's closer to 4%). Opposing engines are now no longer strength limited.
+
+Traductus v0.7-RC3 is a prerelease version that is identical to v0.7 release in engine code and playing strength.
+
+The engine demonstated notably stronger performance against stronger opponents in the test. However, it's Lichess performance leaves a lot to be desired, regularly drawing and losing to 2200-2400 rated opponents, and only occasionally drawing 2800-2900 rated opponents with pondering enabled (which adds around 100 extra rating points in self-play ponder on vs ponder off test). While rating pools and systems are different, the performance discrepency is too large, especially considering that v0.5 and v0.6 results had closely matched the bot's Lichess rating in their time. The numbers in these tables, however, were reproduced in multiple runs within margin of error.
+
+Some games were lost by time by opposing engines, such games were removed from the statistics. No games were lost on time by Traductus.
+
+**Aggregated estimated rating: 2860**
+## Results against 3000+ rated opponents
+**Traductus v0.7-RC3: estimated rating: 2968**, score: 19.1%, wins: 74, draws: 272, losses: 754, W wins: 50, W draws: 144, W losses: 358, B wins: 24, B draws: 128, B losses: 396, games: 1100.
+
+| Opponent | Opponent rating | Score% | Wins | Draws | Losses | W Wins | W Draws | W Losses | B Wins | B Draws | B Losses | Games |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Stockfish 19 | 3700 | 97.0 | 95 | 6 | 0 | 48 | 1 | 0 | 47 | 5 | 0 | 101 |
+| Komodo Dragon 1 | 3529 | 96.5 | 92 | 7 | 0 | 50 | 1 | 0 | 42 | 6 | 0 | 99 |
+| Arhanpasant 0.13.0 | 3500 | 91.5 | 83 | 17 | 0 | 41 | 9 | 0 | 42 | 8 | 0 | 100 |
+| Patricia 4 v2 | 3500 | 88.0 | 76 | 24 | 0 | 40 | 10 | 0 | 36 | 14 | 0 | 100 |
+| Lc0 v0.32.1 | 3300 | 85.0 | 74 | 22 | 4 | 42 | 7 | 1 | 32 | 15 | 3 | 100 |
+| Andscacs 0.9432n | 3264 | 81.0 | 66 | 30 | 4 | 35 | 14 | 0 | 31 | 16 | 4 | 100 |
+| Gull 3 32bit | 3125 | 76.5 | 61 | 31 | 8 | 31 | 13 | 4 | 30 | 18 | 4 | 100 |
+| Houdini 1.5a | 3093 | 73.0 | 59 | 28 | 13 | 28 | 18 | 4 | 31 | 10 | 9 | 100 |
+| Critter 1.6a 32bit | 3091 | 69.5 | 52 | 35 | 13 | 24 | 20 | 6 | 28 | 15 | 7 | 100 |
+| Texel 1.08 64bit | 3100 | 68.5 | 51 | 35 | 14 | 31 | 16 | 3 | 20 | 19 | 11 | 100 |
+| Cheng 4.41 | 3030 | 63.5 | 45 | 37 | 18 | 26 | 19 | 6 | 19 | 18 | 12 | 100 |
+
+## Results against 2500-3000 rated opponents
+
+**Traductus v0.7-RC3: estimated rating: 2822**, score: 60.2%, wins: 782, draws: 596, losses: 416, W wins: 427, W draws: 283, W losses: 416, B wins: 355, B draws: 303, B losses 240, games: 1794.
+
+| Opponent | Opponent rating | Score% | Wins | Draws | Losses | W Wins | W Draws | W Losses | B Wins | B Draws | B Losses | Games |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Rybka 2.3.2a 32-bit | 2936 | 59.0 | 38 | 42 | 20 | 20 | 18 | 12 | 18 | 24 | 8 | 100 |
+| Hannibal 1.4b | 3000 | 56.0 | 35 | 42 | 23 | 19 | 21 | 10 | 16 | 21 | 13 | 100 |
+| RodentII 0.9.64 | 2912 | 54.5 | 37 | 35 | 28 | 21 | 17 | 12 | 16 | 18 | 16 | 100 |
+| DeepToga1.9.6nps | 2843 | 47.5 | 27 | 40 | 32 | 10 | 22 | 18 | 17 | 18 | 14 | 99 |
+| Glaurung 2.2 JA | 2793 | 45.0 | 25 | 40 | 35 | 15 | 22 | 13 | 10 | 18 | 22 | 100 |
+| Fruit 2.3.1 | 2786 | 44.5 | 31 | 27 | 42 | 20 | 13 | 17 | 11 | 14 | 25 | 100 |
+| Rhetoric 1.4.3 | 2810 | 44.4 | 26 | 35 | 37 | 19 | 18 | 12 | 7 | 17 | 25 | 98 |
+| Gambit-fruit | 2750 | 43.5 | 25 | 37 | 38 | 11 | 21 | 18 | 14 | 16 | 20 | 100 |
+| Gaviota 1.0 | 2950 | 43.5 | 23 | 41 | 36 | 13 | 23 | 14 | 10 | 18 | 22 | 100 |
+| Ct800 1.46 | 2720 | 38.5 | 23 | 31 | 46 | 15 | 13 | 22 | 8 | 18 | 24 | 100 |
+| Cyrano 06B17 | 2647 | 36.5 | 25 | 23 | 52 | 18 | 7 | 25 | 7 | 16 | 27 | 100 |
+| Delfi 5.4 | 2695 | 36.5 | 15 | 43 | 42 | 11 | 22 | 17 | 4 | 21 | 25 | 100 |
+| Wildcat 8 | 2628 | 36.0 | 22 | 28 | 50 | 11 | 15 | 24 | 11 | 13 | 26 | 100 |
+| Greko 12.9 | 2508 | 33.0 | 19 | 28 | 53 | 14 | 14 | 22 | 5 | 14 | 31 | 100 |
+| Garbochess 2.20 | 2526 | 27.8 | 10 | 34 | 53 | 7 | 20 | 22 | 3 | 14 | 31 | 97 |
+| Amyan 1.72 | 2575 | 24.0 | 13 | 22 | 65 | 6 | 9 | 35 | 7 | 13 | 30 | 100 |
+| Daydreamer 1.75 JA | 2670 | 24.0 | 12 | 24 | 64 | 5 | 16 | 29 | 7 | 8 | 35 | 100 |
+| Ufim 8.02 | 2532 | 22.0 | 10 | 24 | 66 | 5 | 12 | 33 | 5 | 12 | 33 | 100 |
 
 # Traductus v0.6
 
